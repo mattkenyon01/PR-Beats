@@ -5915,27 +5915,6 @@ body.admin-page:has(.admin-app.is-settings) {
   overflow: auto;
 }
 
-.settings-back {
-  appearance: none;
-  border: 0;
-  border-radius: 0.45rem;
-  background: transparent;
-  color: #9aa3b2;
-  font: inherit;
-  font-size: 0.85rem;
-  text-align: left;
-  padding: 0.55rem 0.75rem;
-  cursor: pointer;
-  margin-bottom: 0.35rem;
-}
-
-.settings-back:hover,
-.settings-back:focus-visible {
-  background: rgba(255, 255, 255, 0.06);
-  color: #f0f3f7;
-  outline: none;
-}
-
 .settings-nav-heading {
   margin: 0.15rem 0.75rem 0.55rem;
   font-size: 0.72rem;

@@ -294,9 +294,6 @@
 
     <section class="settings-panel" id="settings-view" hidden>
       <aside class="settings-nav" aria-label="Settings sections">
-        <button id="back-to-workspace" type="button" class="settings-back">
-          ← Back
-        </button>
         <p class="settings-nav-heading">Settings</p>
         <div class="settings-nav-list" role="tablist" aria-orientation="vertical">
           <button
@@ -873,7 +870,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
     let addRowCoverageCsvRows = [];
     let addRowCoverageCsvFileName = "";
     const settingsBtn = document.getElementById("settings-btn");
-    const backBtn = document.getElementById("back-to-workspace");
     const workspaceView = document.getElementById("workspace-view");
     const settingsView = document.getElementById("settings-view");
     const csvInput = document.getElementById("csv-input");
@@ -10244,8 +10240,10 @@ const mediaCoverageViewportHScroll = document.getElementById(
           setSettingsSection(btn.getAttribute("data-settings-section") || "");
         });
       });
-    backBtn.addEventListener("click", () => setView("workspace"));
     adminHomeBtn?.addEventListener("click", () => {
+      if (settingsView && !settingsView.hidden) {
+        setView("workspace");
+      }
       if (coverageLinksPageOpen) {
         closeCoverageLinksDialog();
         return;
