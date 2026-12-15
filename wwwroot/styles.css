@@ -2,9 +2,9 @@
   box-sizing: border-box;
 }
 
-/* Keep layout width stable when dialogs hide overflow (avoids “zoom out” jump). */
+/* Prefer auto so we don't leave a permanent empty strip on the right edge. */
 html {
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
 }
 
 :root,
@@ -811,6 +811,12 @@ html:has(.admin-app.is-grid-layout),
 body.admin-page:has(.admin-app.is-grid-layout) {
   height: 100%;
   overflow: hidden;
+  /* Page doesn't scroll in grid layout — don't reserve a dead gutter strip. */
+  scrollbar-gutter: auto;
+}
+
+html:has(.admin-app.is-grid-layout) {
+  scrollbar-gutter: auto;
 }
 
 .admin-app.is-grid-layout {
@@ -992,11 +998,11 @@ body.admin-page:has(.admin-app.is-grid-layout) {
 }
 
 .d1-reads-toasts {
+  display: none !important;
   position: fixed;
   right: 1rem;
   bottom: 1rem;
   z-index: 4000;
-  display: flex;
   flex-direction: column-reverse;
   gap: 0.5rem;
   max-width: min(22.5rem, calc(100vw - 2rem));
@@ -1538,6 +1544,263 @@ body.admin-page:has(.admin-app.is-grid-layout) {
 
 .game-card.is-context-target {
   border-color: var(--border-strong, var(--border));
+}
+
+/* Wishlists tab: full-width grid under tabs; keep normal header spacing */
+.admin-app.is-grid-layout.is-game-detail.is-wishlists-tab {
+  padding-top: 0.85rem;
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+}
+
+.admin-app.is-grid-layout.is-game-detail.is-wishlists-tab .admin-sticky-chrome {
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-app.is-grid-layout.is-game-detail.is-wishlists-tab #workspace-view,
+.admin-app.is-grid-layout.is-game-detail.is-wishlists-tab .report,
+.admin-app.is-grid-layout.is-game-detail.is-wishlists-tab .game-detail {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+  gap: 0;
+  scrollbar-gutter: auto;
+}
+
+.admin-app.is-game-detail.is-wishlists-tab .game-detail:not([hidden]) {
+  overflow: hidden !important;
+  scrollbar-gutter: auto !important;
+}
+
+.admin-app.is-wishlists-tab .game-detail-tabs {
+  flex: 0 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+  /* Same spacing as Beats / Media Coverage. */
+  margin: 0.75rem 0 1rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-app.is-wishlists-tab .game-sections.is-grid-view.is-wishlists-tab {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  gap: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+
+.admin-app.is-wishlists-tab .game-platform-wishlists {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.admin-app.is-wishlists-tab .game-sections.is-grid-view.is-wishlists-tab .game-platform-wishlists-table-wrap {
+  flex: 1 1 auto !important;
+  align-self: stretch;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  /* Keep Total clear of the vertical scrollbar (gutter is the bar itself). */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+.admin-app.is-wishlists-tab .game-platform-wishlists-table-wrap::-webkit-scrollbar {
+  width: 10px;
+  height: 0;
+}
+
+.admin-app.is-wishlists-tab .game-platform-wishlists-table-wrap::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.admin-app.is-wishlists-tab .game-platform-wishlists-grid,
+.admin-app table.game-platform-wishlists-grid {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  height: auto;
+  table-layout: fixed !important;
+  border-collapse: collapse;
+}
+
+.game-platform-wishlists-grid th,
+.game-platform-wishlists-grid td {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  overflow: hidden;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.game-platform-wishlists-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-2, var(--surface, var(--panel)));
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-align: left;
+  vertical-align: middle;
+  padding: 0.55rem 0.55rem;
+  white-space: nowrap;
+}
+
+.game-platform-wishlists-grid th.has-platform-icon {
+  white-space: nowrap;
+}
+
+.game-platform-wishlists-grid .platform-wishlist-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.game-platform-wishlists-grid .platform-wishlist-head-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.game-platform-wishlists-grid th.has-platform-icon .col-platform-icon {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.game-platform-wishlists-grid .platform-wishlist-col-label {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-platform-wishlists-grid th.col-wishlist-steam-head .platform-wishlist-head {
+  justify-content: space-between;
+}
+
+.game-platform-wishlists-grid .platform-wishlist-steam-import {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.55rem;
+  height: 1.55rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  background: var(--btn-ghost-hover, transparent);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.game-platform-wishlists-grid .platform-wishlist-steam-import:hover {
+  border-color: var(--text-muted);
+}
+
+.game-platform-wishlists-grid .platform-wishlist-steam-import:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.game-platform-wishlists-grid .cell-input.is-steam-csv {
+  color: var(--text);
+  cursor: default;
+}
+
+.game-platform-wishlists-grid .col-date {
+  width: 6.75rem !important;
+  background: var(--surface, var(--panel));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.game-platform-wishlists-grid thead .col-date {
+  background: var(--surface-2, var(--surface, var(--panel)));
+}
+
+.game-platform-wishlists-grid .col-wishlist-total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+  width: auto !important;
+  text-align: left;
+  padding-right: 0.85rem !important;
+}
+
+.game-platform-wishlists-grid .platform-wishlist-empty {
+  color: var(--text-muted);
+  padding: 1rem 0.75rem;
+  text-align: left;
+}
+
+.game-platform-wishlists-grid td.platform-wishlist-row-total {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-align: right;
+}
+
+.game-platform-wishlists-grid .cell-input {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
 }
 
 .game-card.is-archived {
@@ -5213,13 +5476,6 @@ html[data-theme="dark"] .media-coverage-stat-icon:not(.is-youtube):not(.is-bilib
 .admin-app .col-trailer,
 .admin-app .col-estimatedReach,
 .admin-app .col-highlights,
-.admin-app .col-totalWishlists,
-.admin-app .col-wishlistsSteam,
-.admin-app .col-wishlistsSwitch2,
-.admin-app .col-wishlistsSwitch,
-.admin-app .col-wishlistsXbox,
-.admin-app .col-wishlistsPs5,
-.admin-app .col-wishlistsPs4,
 .admin-app .col-spendMediaCreator,
 .admin-app .col-spendAgency,
 .admin-app .col-spendAssetProduction,

@@ -7,11 +7,11 @@
   <link rel="icon" type="image/png" href="images/SilverLiningIcon.png" />
   <link rel="apple-touch-icon" href="images/SilverLiningIcon.png" />
   <script src="js/theme-boot.js"></script>
-  <link rel="stylesheet" href="styles.css?v=catalog-sections-4" />
+  <link rel="stylesheet" href="styles.css?v=wishlists-headers-1" />
 </head>
 <body class="admin-page">
   <p class="note" id="loading">Checking sign-in…</p>
-  <div class="d1-reads-toasts" id="d1-reads-toasts" aria-live="polite" aria-label="D1 query activity"></div>
+  <div class="d1-reads-toasts" id="d1-reads-toasts" hidden aria-hidden="true"></div>
 
   <div class="admin-app" id="panel" hidden>
     <div class="admin-sticky-chrome">
@@ -189,7 +189,7 @@
 
       <section id="dropzone" class="dropzone">
         <strong>Drop a CSV here</strong>
-        <p>Or use the upload button. Shows Beat Title, Date, Month, Platforms, Trailer, Press release PDF, Estimated Reach, and Total Wishlists.</p>
+        <p>Or use the upload button. Shows Beat Title, Date, Month, Platforms, Trailer, Press release PDF, and Estimated Reach.</p>
       </section>
 
       <p class="admin-error" id="error" hidden></p>
@@ -513,42 +513,6 @@
               </button>
             </div>
           </div>
-        </div>
-        <div class="add-row-field-group">
-          <span class="add-row-field-label">Platform wishlists</span>
-          <p class="add-row-field-hint" id="add-row-wishlist-hint">
-            Select platforms above to enter wishlist counts.
-          </p>
-          <div class="add-row-fields-grid" id="add-row-wishlist-fields">
-            <label data-wishlist-platform="steam" hidden>
-              Steam
-              <input id="add-row-wishlists-steam" type="text" inputmode="numeric" autocomplete="off" />
-            </label>
-            <label data-wishlist-platform="switch2" hidden>
-              Switch 2
-              <input id="add-row-wishlists-switch2" type="text" inputmode="numeric" autocomplete="off" />
-            </label>
-            <label data-wishlist-platform="switch" hidden>
-              Switch
-              <input id="add-row-wishlists-switch" type="text" inputmode="numeric" autocomplete="off" />
-            </label>
-            <label data-wishlist-platform="xbox" hidden>
-              Xbox
-              <input id="add-row-wishlists-xbox" type="text" inputmode="numeric" autocomplete="off" />
-            </label>
-            <label data-wishlist-platform="ps5" hidden>
-              PS5
-              <input id="add-row-wishlists-ps5" type="text" inputmode="numeric" autocomplete="off" />
-            </label>
-            <label data-wishlist-platform="ps4" hidden>
-              PS4
-              <input id="add-row-wishlists-ps4" type="text" inputmode="numeric" autocomplete="off" />
-            </label>
-          </div>
-          <label>
-            Total wishlists
-            <input id="add-row-total-wishlists" type="text" autocomplete="off" readonly tabindex="-1" />
-          </label>
         </div>
         <div class="add-row-field-group">
           <span class="add-row-field-label">BEAT spend</span>
@@ -979,17 +943,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
     const addRowCoverageCsvName = document.getElementById(
       "add-row-coverage-csv-name"
     );
-    const addRowTotalWishlists = document.getElementById("add-row-total-wishlists");
-    const addRowWishlistHint = document.getElementById("add-row-wishlist-hint");
-    const addRowWishlistFields = document.getElementById("add-row-wishlist-fields");
-    const ADD_ROW_WISHLIST_FIELDS = [
-      { platformId: "steam", key: "wishlistsSteam", input: document.getElementById("add-row-wishlists-steam") },
-      { platformId: "switch2", key: "wishlistsSwitch2", input: document.getElementById("add-row-wishlists-switch2") },
-      { platformId: "switch", key: "wishlistsSwitch", input: document.getElementById("add-row-wishlists-switch") },
-      { platformId: "xbox", key: "wishlistsXbox", input: document.getElementById("add-row-wishlists-xbox") },
-      { platformId: "ps5", key: "wishlistsPs5", input: document.getElementById("add-row-wishlists-ps5") },
-      { platformId: "ps4", key: "wishlistsPs4", input: document.getElementById("add-row-wishlists-ps4") },
-    ];
     const ADD_ROW_SPEND_FIELDS = [
       { key: "spendMediaCreator", input: document.getElementById("add-row-spend-media-creator") },
       { key: "spendAgency", input: document.getElementById("add-row-spend-agency") },
@@ -1227,6 +1180,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       const tab = new URL(window.location.href).searchParams.get("tab");
       if (tab === "announcements" || tab === "home") return "announcements";
       if (tab === "coverage" || tab === "media") return "coverage";
+      if (tab === "wishlists" || tab === "platform-wishlists") return "wishlists";
       // Analytics is the default game page (including legacy ?tab=analytics).
       return "analytics";
     }
@@ -1235,6 +1189,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       replaceUrlSearch((params) => {
         if (tab === "announcements") params.set("tab", "announcements");
         else if (tab === "coverage") params.set("tab", "coverage");
+        else if (tab === "wishlists") params.set("tab", "wishlists");
         else params.delete("tab");
       });
     }
@@ -1359,76 +1314,12 @@ const mediaCoverageViewportHScroll = document.getElementById(
       }
     }
 
-    function showD1Toast(payload = {}, { ok = true } = {}) {
-      if (!d1ToastsEl) return;
-      const d1 = payload?.d1 && typeof payload.d1 === "object" ? payload.d1 : payload;
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const reads = d1?.rows_read;
-      const writes = d1?.rows_written;
-      const heavy =
-        (Number(reads) || 0) >= 10000 || (Number(writes) || 0) >= 1000;
-
-      while (d1ToastsEl.children.length >= D1_TOAST_MAX) {
-        const oldest = d1ToastsEl.lastElementChild;
-        if (!oldest) break;
-        dismissD1Toast(oldest.dataset.d1ToastId || "");
-        oldest.remove();
-      }
-
-      const toast = document.createElement("div");
-      toast.className = [
-        "d1-reads-toast",
-        ok === false ? "is-error" : "",
-        heavy ? "is-heavy" : "",
-      ]
-        .filter(Boolean)
-        .join(" ");
-      toast.dataset.d1ToastId = id;
-      toast.setAttribute("role", "status");
-
-      const body = document.createElement("div");
-      body.className = "d1-reads-toast-body";
-      const name = document.createElement("strong");
-      name.className = "d1-reads-toast-name";
-      name.textContent = d1?.query || d1?.path || "D1 query";
-      name.title = d1?.query || d1?.path || "";
-      const meta = document.createElement("span");
-      meta.className = "d1-reads-toast-meta";
-      meta.innerHTML = `<span>Reads <em>${formatD1Count(reads)}</em></span><span>Writes <em>${formatD1Count(writes)}</em></span>`;
-      body.appendChild(name);
-      body.appendChild(meta);
-
-      const close = document.createElement("button");
-      close.type = "button";
-      close.className = "d1-reads-toast-close";
-      close.setAttribute("aria-label", "Dismiss");
-      close.textContent = "×";
-      close.addEventListener("click", () => dismissD1Toast(id));
-
-      toast.appendChild(body);
-      toast.appendChild(close);
-      d1ToastsEl.prepend(toast);
-      d1ToastTimers.set(
-        id,
-        window.setTimeout(() => dismissD1Toast(id), D1_TOAST_MS)
-      );
+    function showD1Toast(_payload = {}, { ok: _ok = true } = {}) {
+      // D1 read/write toasts are disabled.
     }
 
-    function noteD1FromResponse(data, fallbackQuery = "") {
-      if (data?.d1 && typeof data.d1 === "object") {
-        showD1Toast(data, { ok: true });
-        return;
-      }
-      if (fallbackQuery) {
-        showD1Toast(
-          {
-            query: fallbackQuery,
-            rows_read: Array.isArray(data?.rows) ? data.rows.length : null,
-            rows_written: null,
-          },
-          { ok: true }
-        );
-      }
+    function noteD1FromResponse(_data, _fallbackQuery = "") {
+      // D1 read/write toasts are disabled.
     }
 
     function setSaveStatus(message, kind = "") {
@@ -1500,12 +1391,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
     }
 
     const EXTRA_ROW_KEYS = [
-      "wishlistsSteam",
-      "wishlistsSwitch2",
-      "wishlistsSwitch",
-      "wishlistsXbox",
-      "wishlistsPs5",
-      "wishlistsPs4",
       "spendMediaCreator",
       "spendAgency",
       "spendAssetProduction",
@@ -1527,16 +1412,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       "totalBeatCosts",
     ]);
 
-    const NUMERIC_COLUMN_KEYS = new Set([
-      "estimatedReach",
-      "totalWishlists",
-      "wishlistsSteam",
-      "wishlistsSwitch2",
-      "wishlistsSwitch",
-      "wishlistsXbox",
-      "wishlistsPs5",
-      "wishlistsPs4",
-    ]);
+    const NUMERIC_COLUMN_KEYS = new Set(["estimatedReach"]);
 
     function normalizeAnnouncementRow(row = {}) {
       const id = isStableRowId(row.id) ? String(row.id).trim() : newRowId();
@@ -1554,7 +1430,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
         pressReleasePdf: row.pressReleasePdf ?? "",
         estimatedReach: row.estimatedReach ?? "",
         highlights: row.highlights ?? "",
-        totalWishlists: row.totalWishlists ?? "",
         coverageLinks: row.coverageLinks ?? "",
         mediaCoverage: row.mediaCoverage ?? "",
         gameImage: row.gameImage ?? "",
@@ -1573,7 +1448,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
         pressReleasePdf: normalized.pressReleasePdf,
         estimatedReach: normalized.estimatedReach,
         highlights: normalized.highlights,
-        totalWishlists: normalized.totalWishlists,
         ...Object.fromEntries(
           EXTRA_ROW_KEYS.map((key) => [key, normalized[key]])
         ),
@@ -1655,35 +1529,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       ].map((input) => input.value);
     }
 
-    function syncAddRowWishlistFields() {
-      const selected = new Set(selectedAddRowPlatformIds());
-      let visibleCount = 0;
-      ADD_ROW_WISHLIST_FIELDS.forEach(({ platformId, input }) => {
-        const wrap = input?.closest("label");
-        const on = selected.has(platformId);
-        if (wrap) wrap.hidden = !on;
-        if (input && !on) input.value = "";
-        if (on) visibleCount += 1;
-      });
-      if (addRowWishlistHint) addRowWishlistHint.hidden = visibleCount > 0;
-      if (addRowWishlistFields) {
-        addRowWishlistFields.hidden = visibleCount === 0;
-      }
-      syncAddRowTotalWishlists();
-    }
-
-    function syncAddRowTotalWishlists() {
-      if (!addRowTotalWishlists) return;
-      let sum = 0;
-      ADD_ROW_WISHLIST_FIELDS.forEach(({ input }) => {
-        const wrap = input?.closest("label");
-        if (!input || wrap?.hidden) return;
-        sum += parseWishlistNumber(input.value);
-      });
-      addRowTotalWishlists.value =
-        sum === 0 ? "" : formatCoverageStat(String(sum));
-    }
-
     function syncAddRowTotalBeatCosts() {
       if (!addRowTotalBeatCosts) return;
       let sum = 0;
@@ -1705,8 +1550,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
         checkbox.type = "checkbox";
         checkbox.value = option.id;
         checkbox.name = "add-row-platform";
-        checkbox.addEventListener("change", syncAddRowWishlistFields);
-
         const icon = document.createElement("img");
         icon.src = option.icon;
         icon.alt = "";
@@ -1720,7 +1563,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
         label.appendChild(text);
         addRowPlatforms.appendChild(label);
       });
-      syncAddRowWishlistFields();
       syncAddRowTotalBeatCosts();
     }
 
@@ -1879,17 +1721,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
           ? estimatedReachFromCoverageLinks(addRowCoverageCsvRows)
           : "";
 
-        syncAddRowTotalWishlists();
         syncAddRowTotalBeatCosts();
 
-        const wishlistValues = Object.fromEntries(
-          ADD_ROW_WISHLIST_FIELDS.map(({ key, input, platformId }) => [
-            key,
-            selectedPlatforms.includes(platformId)
-              ? formatCoverageStat(input?.value.trim() || "")
-              : "",
-          ])
-        );
         const spendValues = Object.fromEntries(
           ADD_ROW_SPEND_FIELDS.map(({ key, input }) => [
             key,
@@ -1908,10 +1741,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
           pressReleasePdf,
           coverageLinks,
           estimatedReach,
-          ...wishlistValues,
-          totalWishlists: formatCoverageStat(
-            addRowTotalWishlists?.value.trim() || ""
-          ),
           ...spendValues,
           totalBeatCosts: formatCurrencyDisplay(
             addRowTotalBeatCosts?.value.trim() || ""
@@ -3281,6 +3110,9 @@ const mediaCoverageViewportHScroll = document.getElementById(
             keyArt: String(game?.keyArt || game?.gameImage || "").trim(),
             pressKit: String(game?.pressKit || "").trim(),
             storeLinks: Array.isArray(game?.storeLinks) ? game.storeLinks : [],
+            platformWishlists: normalizeGamePlatformWishlists(
+              game?.platformWishlists
+            ),
             archived: Boolean(game?.archived),
             sortOrder: Number(game?.sortOrder) || 0,
             announcementCount: Number(game?.announcementCount) || 0,
@@ -3299,6 +3131,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
             keyArt: String(row?.gameImage || "").trim(),
             pressKit: "",
             storeLinks: [],
+            platformWishlists: emptyGamePlatformWishlistSeries(),
             archived: false,
             sortOrder: byTitle.size,
             announcementCount: 0,
@@ -4125,14 +3958,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
       return cell;
     }
 
-    const WISHLIST_PLATFORM_COLUMNS = {
-      wishlistsSteam: "steam",
-      wishlistsSwitch2: "switch2",
-      wishlistsSwitch: "switch",
-      wishlistsXbox: "xbox",
-      wishlistsPs5: "ps5",
-      wishlistsPs4: "ps4",
-    };
+    // Kept for header icons if any remaining platform-linked columns appear.
+    const WISHLIST_PLATFORM_COLUMNS = {};
 
     function formatCurrencyDisplay(value) {
       const raw = String(value ?? "").trim();
@@ -4155,21 +3982,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       if (!cleaned) return 0;
       const n = Number(cleaned);
       return Number.isFinite(n) ? n : 0;
-    }
-
-    function sumPlatformWishlists(row) {
-      const active = new Set(parsePlatforms(row.platforms));
-      let sum = 0;
-      Object.entries(WISHLIST_PLATFORM_COLUMNS).forEach(([key, platformId]) => {
-        if (!active.has(platformId)) return;
-        sum += parseWishlistNumber(row[key]);
-      });
-      return sum;
-    }
-
-    function formattedTotalWishlists(row) {
-      const sum = sumPlatformWishlists(row);
-      return sum === 0 ? "" : formatCoverageStat(String(sum));
     }
 
     function beatSpendInputsForRow(tr) {
@@ -4241,26 +4053,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       refreshGameCampaignSummary();
     }
 
-    function syncTotalWishlistsFromPlatforms(
-      row,
-      getRowIndex,
-      tr,
-      { save = true } = {}
-    ) {
-      const formatted = formattedTotalWishlists(row);
-      const index = getRowIndex();
-      row.totalWishlists = formatted;
-      if (currentTable?.rows[index]) {
-        currentTable.rows[index].totalWishlists = formatted;
-      }
-      const totalInput = tr?.querySelector('[data-column="totalWishlists"]');
-      if (totalInput && document.activeElement !== totalInput) {
-        totalInput.value = formatted;
-      }
-      if (save) commitFieldSave(row);
-    }
-
-    /** Platform icon pinned to the top-right of a wishlist column header. */
+    /** Platform icon pinned to the top-right of a platform column header. */
     function appendPlatformHeaderIcon(th, column) {
       const platformId = WISHLIST_PLATFORM_COLUMNS[column.key];
       const option = platformId
@@ -4274,53 +4067,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       img.alt = "";
       img.title = option.label;
       th.prepend(img);
-    }
-
-    /** Per-platform wishlist box; greyed out when the row doesn't include that platform. */
-    function createPlatformWishlistCell(row, getRowIndex, columnKey, label) {
-      const platformId = WISHLIST_PLATFORM_COLUMNS[columnKey];
-      const input = document.createElement("input");
-      input.type = "text";
-      input.inputMode = "numeric";
-      input.className = "cell-input wishlist-platform-input";
-      input.dataset.column = columnKey;
-      input.setAttribute("aria-label", label);
-
-      input.addEventListener("change", () => {
-        if (input.disabled) return;
-        const value = formatCoverageStat(input.value);
-        input.value = value;
-        const index = getRowIndex();
-        row[columnKey] = value;
-        if (currentTable?.rows[index]) currentTable.rows[index][columnKey] = value;
-        syncTotalWishlistsFromPlatforms(
-          row,
-          getRowIndex,
-          input.closest("tr")
-        );
-      });
-      input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          input.blur();
-        }
-      });
-
-      function refresh() {
-        const on = parsePlatforms(row.platforms).includes(platformId);
-        input.disabled = !on;
-        input.classList.toggle("is-platform-off", !on);
-        input.title = on ? label : `${label} (add this platform to enable)`;
-        if (document.activeElement !== input) {
-          input.value = on
-            ? formatCoverageStat(row[columnKey] || "")
-            : "Platform not selected";
-        }
-      }
-
-      input._refresh = refresh;
-      refresh();
-      return input;
     }
 
     function appendCurrencyField(td, row, column, getRowIndex, tr, options = {}) {
@@ -6766,13 +6512,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       pressReleasePdf: 3.25 * 16,
       estimatedReach: 8 * 16,
       highlights: 12 * 16,
-      totalWishlists: 8 * 16,
-      wishlistsSteam: 8 * 16,
-      wishlistsSwitch2: 8 * 16,
-      wishlistsSwitch: 8 * 16,
-      wishlistsXbox: 8 * 16,
-      wishlistsPs5: 8 * 16,
-      wishlistsPs4: 8 * 16,
       spendMediaCreator: 9 * 16,
       spendAgency: 8 * 16,
       spendAssetProduction: 10 * 16,
@@ -6802,7 +6541,9 @@ const mediaCoverageViewportHScroll = document.getElementById(
 
     function fitTableColumns() {
       const tables = [
-        ...gameSections.querySelectorAll(".table-wrap table"),
+        ...gameSections.querySelectorAll(
+          ".table-wrap table:not(.game-platform-wishlists-grid)"
+        ),
       ];
       if (!tables.length) return;
 
@@ -7457,14 +7198,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
           }
         } else if (column.key === "platforms") {
           td.classList.add("platforms-col");
-          td.appendChild(
-            createPlatformCell(row, getRowIndex, () => {
-              refreshStatus();
-              tr.querySelectorAll(".wishlist-platform-input").forEach((el) =>
-                el._refresh?.()
-              );
-            })
-          );
+          td.appendChild(createPlatformCell(row, getRowIndex, refreshStatus));
         } else if (column.key === "totalBeatCosts") {
           appendCurrencyField(td, row, column, getRowIndex, tr, {
             isTotal: true,
@@ -7475,15 +7209,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
           appendCurrencyField(td, row, column, getRowIndex, tr, {
             refreshStatus,
           });
-        } else if (WISHLIST_PLATFORM_COLUMNS[column.key]) {
-          td.appendChild(
-            createPlatformWishlistCell(
-              row,
-              getRowIndex,
-              column.key,
-              column.label
-            )
-          );
         } else if (isLinkSectionKey(column.key)) {
           td.classList.add("coverage-links-col");
           td.appendChild(
@@ -7620,13 +7345,24 @@ const mediaCoverageViewportHScroll = document.getElementById(
       return tr;
     }
 
+    const REMOVED_BEAT_WISHLIST_KEYS = new Set([
+      "totalWishlists",
+      "wishlistsSteam",
+      "wishlistsSwitch2",
+      "wishlistsSwitch",
+      "wishlistsXbox",
+      "wishlistsPs5",
+      "wishlistsPs4",
+    ]);
+
     function tableColumns(table, { grid = false } = {}) {
       const columns = table.columns.filter(
         (column) =>
           !column.hiddenInTable &&
           (column.key === "gameTitle" || !column.perGame) &&
           // Game detail page already shows the title in the header.
-          !(activeGameTitle && column.key === "gameTitle")
+          !(activeGameTitle && column.key === "gameTitle") &&
+          !REMOVED_BEAT_WISHLIST_KEYS.has(column.key)
       );
       if (grid) {
         return [
@@ -7663,7 +7399,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
       }
       gameCatalogEl.innerHTML = "";
       gameSections.innerHTML = "";
-      panel?.classList.remove("is-game-detail", "is-catalog-table");
+      panel?.classList.remove("is-game-detail", "is-catalog-table", "is-wishlists-tab");
+      gameSections?.classList.remove("is-wishlists-tab");
 
       const games = filteredGamesCatalog();
       if (!games.length) {
@@ -8110,6 +7847,24 @@ const mediaCoverageViewportHScroll = document.getElementById(
         });
     }
 
+    /** Cumulative Steam wishlist total as of each calendar day (YYYY-MM-DD). */
+    function steamCumulativeTotalForDateKey(dayMap, dateKey) {
+      const targetTs = dateSortValue(dateKey);
+      if (targetTs == null) return "";
+      const series = cumulativeWishlistSeries(dayMap);
+      let total = null;
+      for (const point of series) {
+        const ts = dateSortValue(point.date);
+        if (ts == null) continue;
+        if (ts <= targetTs) total = point.total;
+        else break;
+      }
+      if (total == null) return "";
+      return formatCoverageStat(String(total));
+    }
+
+    const STEAM_WISHLIST_IMPORT_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
+
     function buildWishlistChartSection() {
       const section = document.createElement("section");
       section.className = "game-section game-section-detail game-wishlist-chart";
@@ -8122,55 +7877,20 @@ const mediaCoverageViewportHScroll = document.getElementById(
       controls.className = "wishlist-chart-controls";
       controls.appendChild(heading);
 
-      const actions = document.createElement("div");
-      actions.className = "wishlist-chart-actions";
-      const updatedEl = document.createElement("p");
-      updatedEl.className = "wishlist-chart-updated";
-      updatedEl.hidden = true;
-      const fileInput = document.createElement("input");
-      fileInput.type = "file";
-      fileInput.accept = ".csv,text/csv";
-      fileInput.hidden = true;
-      const importBtn = document.createElement("button");
-      importBtn.type = "button";
-      importBtn.className = "wishlist-chart-import-btn";
-      importBtn.title = "Import Steam wishlist CSV";
-      importBtn.setAttribute("aria-label", "Import Steam wishlist CSV");
-      importBtn.innerHTML =
-        '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
-      importBtn.addEventListener("click", () => fileInput.click());
-      actions.appendChild(updatedEl);
-      actions.appendChild(importBtn);
-      actions.appendChild(fileInput);
-      controls.appendChild(actions);
-
       const chart = document.createElement("div");
       chart.className = "wishlist-chart-canvas";
       section.appendChild(controls);
       section.appendChild(chart);
 
-      const syncUpdatedLabel = () => {
-        const formatted = formatSteamWishlistUpdatedAt(
-          steamWishlistUpdatedAtForActiveGame()
-        );
-        if (!formatted) {
-          updatedEl.textContent = "";
-          updatedEl.hidden = true;
-          return;
-        }
-        updatedEl.textContent = `CSV updated ${formatted}`;
-        updatedEl.hidden = false;
-      };
-
-      // One imported CSV per game: each game's chart reads its own D1-backed data.
+      // Chart reads D1-backed Steam CSV data imported from the Wishlists tab.
       const draw = () => {
-        syncUpdatedLabel();
         const series = cumulativeWishlistSeries(steamDayMapForActiveGame());
         chart.innerHTML = "";
         if (!series.length) {
           const empty = document.createElement("p");
           empty.className = "empty-filter";
-          empty.textContent = "Import a Steam wishlist CSV to plot wishlists.";
+          empty.textContent =
+            "Import a Steam wishlist CSV on the Wishlists tab to plot wishlists.";
           chart.appendChild(empty);
           return;
         }
@@ -8184,36 +7904,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
         chart.innerHTML = wishlistLineSvg(series, announcements);
       };
 
-      fileInput.addEventListener("change", async () => {
-        const file = fileInput.files?.[0];
-        fileInput.value = "";
-        if (!file) return;
-        const previousLabel = importBtn.getAttribute("aria-busy");
-        importBtn.disabled = true;
-        importBtn.setAttribute("aria-busy", "true");
-        try {
-          const games = parseSteamWishlistCsv(await file.text());
-          const names = Object.keys(games);
-          if (!names.length) throw new Error("No games found in that CSV.");
-          // Store this CSV against the game being viewed (matching name, else the first game).
-          const match = names.find((n) => n === activeGameTitle) || names[0];
-          await persistSteamWishlistsForTitle(activeGameTitle, games[match]);
-          syncPerformanceRatingsFromWishlistRates({
-            gameTitle: activeGameTitle,
-            persist: true,
-          });
-          showSuccess(`Saved Steam wishlists for ${activeGameTitle}.`);
-          draw();
-        } catch (err) {
-          showError(err instanceof Error ? err.message : "Could not read that CSV.");
-        } finally {
-          importBtn.disabled = false;
-          if (previousLabel == null) importBtn.removeAttribute("aria-busy");
-          else importBtn.setAttribute("aria-busy", previousLabel);
-        }
-      });
-
-      syncUpdatedLabel();
       void ensureSteamWishlistsForTitle(activeGameTitle).then(() => {
         draw();
         // Refresh other analytics charts that depend on the Steam CSV.
@@ -8262,15 +7952,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       { key: "spendPaidBoost", label: "Paid boost" },
       { key: "spendEventCosts", label: "Event costs" },
     ];
-    const BEAT_PLATFORM_CHANNELS = [
-      { key: "wishlistsSteam", label: "Steam" },
-      { key: "wishlistsSwitch2", label: "Switch 2" },
-      { key: "wishlistsSwitch", label: "Switch" },
-      { key: "wishlistsXbox", label: "Xbox" },
-      { key: "wishlistsPs5", label: "PS5" },
-      { key: "wishlistsPs4", label: "PS4" },
-    ];
-
     function emptyChartMessage(text) {
       return `<p class="empty-filter">${escapeHtml(text)}</p>`;
     }
@@ -8405,36 +8086,404 @@ const mediaCoverageViewportHScroll = document.getElementById(
       return section;
     }
 
-    /** Total wishlists per platform, summed across the game's beats. */
-    function buildPlatformSection() {
-      const { section, chart } = makeAnalyticsSection(
-        "Wishlists by platform",
-        "game-beat-platform-chart"
+    function emptyGamePlatformWishlistRow(date = "") {
+      return {
+        date: String(date || "").trim(),
+        ...Object.fromEntries(
+          PLATFORM_OPTIONS.map((option) => [option.id, ""])
+        ),
+      };
+    }
+
+    function emptyGamePlatformWishlistSeries() {
+      return [];
+    }
+
+    function normalizeGamePlatformWishlistRow(raw) {
+      const row = emptyGamePlatformWishlistRow();
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return row;
+      row.date = String(raw.date ?? "").trim();
+      PLATFORM_OPTIONS.forEach((option) => {
+        row[option.id] = formatCoverageStat(raw[option.id] || "");
+      });
+      return row;
+    }
+
+    function platformWishlistRowHasValues(row) {
+      if (!row) return false;
+      if (String(row.date || "").trim()) return true;
+      return PLATFORM_OPTIONS.some((option) =>
+        String(row[option.id] || "").trim()
       );
-      const draw = () => {
-        const beats = activeGameBeats();
-        if (!beats.length) {
-          chart.innerHTML = emptyChartMessage("Add dated beats to see platform wishlists.");
+    }
+
+    function normalizeGamePlatformWishlists(value) {
+      if (Array.isArray(value)) {
+        return value
+          .map((entry) => normalizeGamePlatformWishlistRow(entry))
+          .filter((row) => platformWishlistRowHasValues(row));
+      }
+      if (value && typeof value === "object") {
+        if (Array.isArray(value.rows)) {
+          return normalizeGamePlatformWishlists(value.rows);
+        }
+        if (Array.isArray(value.entries)) {
+          return normalizeGamePlatformWishlists(value.entries);
+        }
+        const legacy = normalizeGamePlatformWishlistRow(value);
+        return platformWishlistRowHasValues(legacy)
+          ? [legacy]
+          : emptyGamePlatformWishlistSeries();
+      }
+      return emptyGamePlatformWishlistSeries();
+    }
+
+    function platformWishlistsForActiveGame() {
+      const game = findGameByTitle(activeGameTitle);
+      return normalizeGamePlatformWishlists(game?.platformWishlists);
+    }
+
+    function sumGamePlatformWishlistRow(row) {
+      let sum = 0;
+      PLATFORM_OPTIONS.forEach((option) => {
+        sum += parseWishlistNumber(row?.[option.id]);
+      });
+      return sum;
+    }
+
+    const WISHLIST_LOOKBACK_YEARS = 2;
+    const WISHLIST_RENDER_CHUNK = 90;
+
+    function wishlistDateKeyFromDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatWishlistDateLabel(date) {
+      return new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(date);
+    }
+
+    function platformWishlistRowHasPlatformValues(row) {
+      return PLATFORM_OPTIONS.some((option) =>
+        String(row?.[option.id] || "").trim()
+      );
+    }
+
+    function buildWishlistCalendarRows(savedRows) {
+      const byKey = new Map();
+      for (const saved of savedRows || []) {
+        const ts = dateSortValue(saved?.date);
+        if (ts == null) continue;
+        const key = wishlistDateKeyFromDate(new Date(ts));
+        byKey.set(
+          key,
+          normalizeGamePlatformWishlistRow({ ...saved, date: key })
+        );
+      }
+
+      const rows = [];
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      const end = new Date(today);
+      end.setFullYear(end.getFullYear() - WISHLIST_LOOKBACK_YEARS);
+      for (
+        let cursor = new Date(today);
+        cursor.getTime() >= end.getTime();
+        cursor.setDate(cursor.getDate() - 1)
+      ) {
+        const key = wishlistDateKeyFromDate(cursor);
+        const existing = byKey.get(key);
+        rows.push(
+          existing
+            ? existing
+            : emptyGamePlatformWishlistRow(key)
+        );
+      }
+      return rows;
+    }
+
+    /** Date × platform wishlist table for the Wishlists game tab. */
+    function buildPlatformWishlistsSection() {
+      const section = document.createElement("section");
+      section.className = "game-platform-wishlists";
+
+      const rows = buildWishlistCalendarRows(platformWishlistsForActiveGame());
+
+      let saveTimer = 0;
+      const persist = async () => {
+        const game = findGameByTitle(activeGameTitle);
+        if (!game?.id) {
+          showError("Save this game to the cloud before editing wishlists.");
           return;
         }
-        const items = BEAT_PLATFORM_CHANNELS.map((p) => {
-          const total = beats.reduce(
-            (sum, b) => sum + parseWishlistNumber(b.row[p.key]),
-            0
+        const payload = rows
+          .filter((row) => platformWishlistRowHasPlatformValues(row))
+          .map((row) => normalizeGamePlatformWishlistRow(row));
+        try {
+          const token = await getIdToken();
+          const data = await updateGameApi(token, game.id, {
+            platformWishlists: payload,
+          });
+          noteD1FromResponse(data, "Update game");
+          if (Array.isArray(data?.games)) {
+            gamesCatalog = normalizeGamesCatalog(
+              data.games,
+              currentTable?.rows
+            );
+          } else {
+            game.platformWishlists = payload;
+          }
+        } catch (error) {
+          showError(
+            error instanceof Error
+              ? error.message
+              : "Could not save platform wishlists."
           );
-          return {
-            label: p.label,
-            value: total > 0 ? total : null,
-            text: total > 0 ? total.toLocaleString() : "none",
-          };
-        });
-        chart.innerHTML = analyticsBarSvg(
-          items,
-          "#69db7c",
-          "Total platform wishlists across beats"
-        );
+        }
       };
-      draw();
+
+      const schedulePersist = () => {
+        clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(() => {
+          void persist();
+        }, 450);
+      };
+
+      const wrap = document.createElement("div");
+      wrap.className =
+        "table-wrap grid-table-wrap game-platform-wishlists-table-wrap";
+      const tableEl = document.createElement("table");
+      tableEl.className = "grid-table game-platform-wishlists-grid";
+
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      const dateTh = document.createElement("th");
+      dateTh.className = "col-date";
+      dateTh.scope = "col";
+      dateTh.textContent = "Date";
+      headRow.appendChild(dateTh);
+
+      const steamFileInput = document.createElement("input");
+      steamFileInput.type = "file";
+      steamFileInput.accept = ".csv,text/csv";
+      steamFileInput.hidden = true;
+
+      PLATFORM_OPTIONS.forEach((option) => {
+        const th = document.createElement("th");
+        th.className = `col-wishlist-${option.id} has-platform-icon`;
+        th.scope = "col";
+        th.title = option.label;
+
+        const head = document.createElement("div");
+        head.className = "platform-wishlist-head";
+        const lead = document.createElement("span");
+        lead.className = "platform-wishlist-head-lead";
+        const img = document.createElement("img");
+        img.className = "col-platform-icon";
+        img.src = option.icon;
+        img.alt = "";
+        const label = document.createElement("span");
+        label.className = "platform-wishlist-col-label";
+        label.textContent = option.label;
+        lead.appendChild(img);
+        lead.appendChild(label);
+        head.appendChild(lead);
+
+        if (option.id === "steam") {
+          th.classList.add("col-wishlist-steam-head");
+          const importBtn = document.createElement("button");
+          importBtn.type = "button";
+          importBtn.className = "platform-wishlist-steam-import";
+          importBtn.title = "Import Steam wishlist CSV";
+          importBtn.setAttribute("aria-label", "Import Steam wishlist CSV");
+          importBtn.innerHTML = STEAM_WISHLIST_IMPORT_ICON;
+          importBtn.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            steamFileInput.click();
+          });
+          head.appendChild(importBtn);
+          th.appendChild(head);
+          th.appendChild(steamFileInput);
+        } else {
+          th.appendChild(head);
+        }
+        headRow.appendChild(th);
+      });
+      const totalTh = document.createElement("th");
+      totalTh.className = "col-wishlist-total";
+      totalTh.scope = "col";
+      totalTh.textContent = "Total";
+      headRow.appendChild(totalTh);
+      thead.appendChild(headRow);
+      tableEl.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      let renderedCount = 0;
+
+      const applySteamTotalsFromDayMap = (dayMap) => {
+        rows.forEach((row) => {
+          row.steam = steamCumulativeTotalForDateKey(dayMap, row.date);
+        });
+      };
+
+      const syncSteamCellsFromRows = () => {
+        tbody.querySelectorAll("tr.platform-wishlist-data-row").forEach((tr) => {
+          const dateKey = tr.dataset.dateKey || "";
+          const row = rows.find((entry) => entry.date === dateKey);
+          if (!row) return;
+          const input = tr.querySelector(
+            'input.cell-input[data-platform="steam"]'
+          );
+          if (input) input.value = row.steam || "";
+          syncRowTotal(tr, row);
+        });
+      };
+
+      const syncRowTotal = (tr, row) => {
+        const totalCell = tr.querySelector(".platform-wishlist-row-total");
+        if (!totalCell) return;
+        const sum = sumGamePlatformWishlistRow(row);
+        totalCell.textContent =
+          sum === 0 ? "—" : formatCoverageStat(String(sum));
+      };
+
+      const buildDataRow = (row) => {
+        const tr = document.createElement("tr");
+        tr.className = "data-row platform-wishlist-data-row";
+        tr.dataset.dateKey = row.date;
+
+        const dateTd = document.createElement("td");
+        dateTd.className = "col-date";
+        const dateObj = new Date(`${row.date}T12:00:00`);
+        dateTd.textContent = Number.isNaN(dateObj.getTime())
+          ? row.date
+          : formatWishlistDateLabel(dateObj);
+        dateTd.title = row.date;
+        tr.appendChild(dateTd);
+
+        PLATFORM_OPTIONS.forEach((option) => {
+          const td = document.createElement("td");
+          td.className = `col-wishlist-${option.id}`;
+          const input = document.createElement("input");
+          input.type = "text";
+          input.inputMode = "numeric";
+          input.className = "cell-input";
+          input.dataset.platform = option.id;
+          input.value = row[option.id] || "";
+          input.placeholder = "0";
+          input.setAttribute(
+            "aria-label",
+            `${option.label} wishlists, ${row.date}`
+          );
+          if (option.id === "steam") {
+            input.readOnly = true;
+            input.classList.add("is-steam-csv");
+            input.title = "Filled from Steam wishlist CSV import";
+          } else {
+            input.addEventListener("input", () => {
+              row[option.id] = input.value;
+              syncRowTotal(tr, row);
+            });
+            input.addEventListener("blur", () => {
+              const formatted = formatCoverageStat(input.value);
+              input.value = formatted;
+              row[option.id] = formatted;
+              syncRowTotal(tr, row);
+              schedulePersist();
+            });
+            input.addEventListener("keydown", (event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              input.blur();
+            });
+          }
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+
+        const totalTd = document.createElement("td");
+        totalTd.className = "col-wishlist-total platform-wishlist-row-total";
+        tr.appendChild(totalTd);
+        syncRowTotal(tr, row);
+        return tr;
+      };
+
+      const appendChunk = () => {
+        if (renderedCount >= rows.length) return false;
+        const end = Math.min(rows.length, renderedCount + WISHLIST_RENDER_CHUNK);
+        const frag = document.createDocumentFragment();
+        for (let i = renderedCount; i < end; i += 1) {
+          frag.appendChild(buildDataRow(rows[i]));
+        }
+        tbody.appendChild(frag);
+        renderedCount = end;
+        return renderedCount < rows.length;
+      };
+
+      wrap.addEventListener("scroll", () => {
+        if (renderedCount >= rows.length) return;
+        const remaining =
+          wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight;
+        if (remaining < 480) appendChunk();
+      });
+
+      steamFileInput.addEventListener("change", async () => {
+        const file = steamFileInput.files?.[0];
+        steamFileInput.value = "";
+        if (!file) return;
+        const importBtn = headRow.querySelector(
+          ".platform-wishlist-steam-import"
+        );
+        if (importBtn) {
+          importBtn.disabled = true;
+          importBtn.setAttribute("aria-busy", "true");
+        }
+        try {
+          const games = parseSteamWishlistCsv(await file.text());
+          const names = Object.keys(games);
+          if (!names.length) throw new Error("No games found in that CSV.");
+          const match =
+            names.find((n) => n === activeGameTitle) || names[0];
+          await persistSteamWishlistsForTitle(activeGameTitle, games[match]);
+          syncPerformanceRatingsFromWishlistRates({
+            gameTitle: activeGameTitle,
+            persist: true,
+          });
+          applySteamTotalsFromDayMap(steamDayMapForActiveGame());
+          syncSteamCellsFromRows();
+          schedulePersist();
+          showSuccess(`Saved Steam wishlists for ${activeGameTitle}.`);
+        } catch (err) {
+          showError(
+            err instanceof Error ? err.message : "Could not read that CSV."
+          );
+        } finally {
+          if (importBtn) {
+            importBtn.disabled = false;
+            importBtn.removeAttribute("aria-busy");
+          }
+        }
+      });
+
+      applySteamTotalsFromDayMap(steamDayMapForActiveGame());
+      appendChunk();
+      tableEl.appendChild(tbody);
+      wrap.appendChild(tableEl);
+      section.appendChild(wrap);
+
+      void ensureSteamWishlistsForTitle(activeGameTitle).then(() => {
+        if (!section.isConnected) return;
+        applySteamTotalsFromDayMap(steamDayMapForActiveGame());
+        syncSteamCellsFromRows();
+      });
+
       return section;
     }
 
@@ -8662,7 +8711,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       grid.appendChild(costSection);
       grid.appendChild(extraCostSection);
       grid.appendChild(buildChannelCostSection());
-      grid.appendChild(buildPlatformSection());
       return grid;
     }
 
@@ -8927,6 +8975,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       [
         { id: "analytics", label: "Analytics" },
         { id: "announcements", label: "Beats" },
+        { id: "wishlists", label: "Wishlists" },
         { id: "coverage", label: "Media Coverage" },
       ].forEach((tab) => {
         const btn = document.createElement("button");
@@ -9371,25 +9420,18 @@ const mediaCoverageViewportHScroll = document.getElementById(
       existing.replaceWith(buildGameCampaignSummarySection(visible));
     }
 
-    function gameDetailWishlistColumnKeys() {
-      return ["totalWishlists", ...Object.keys(WISHLIST_PLATFORM_COLUMNS)];
-    }
-
     function gameDetailSpendColumnKeys() {
       return ["totalBeatCosts", ...BEAT_SPEND_KEYS];
     }
 
     function orderColumnsForGameDetail(columns) {
-      const wishlistKeys = new Set(gameDetailWishlistColumnKeys());
       const spendKeys = new Set(gameDetailSpendColumnKeys());
       const spendOrder = gameDetailSpendColumnKeys();
       const core = [];
-      const wishlists = [];
       const spend = [];
       const coverage = [];
       columns.forEach((column) => {
-        if (wishlistKeys.has(column.key)) wishlists.push(column);
-        else if (spendKeys.has(column.key)) spend.push(column);
+        if (spendKeys.has(column.key)) spend.push(column);
         else if (column.linkSection || isLinkSectionKey(column.key)) {
           coverage.push(column);
         } else core.push(column);
@@ -9398,21 +9440,15 @@ const mediaCoverageViewportHScroll = document.getElementById(
         (a, b) =>
           spendOrder.indexOf(a.key) - spendOrder.indexOf(b.key)
       );
-      return [...core, ...wishlists, ...spend, ...coverage];
+      return [...core, ...spend, ...coverage];
     }
 
     function markAnnouncementColumnGroup(cell, column, columnIndex, columns) {
       if (!activeGameTitle || columnIndex <= 0) return;
-      const wishlistKeys = new Set(gameDetailWishlistColumnKeys());
       const spendKeys = new Set(gameDetailSpendColumnKeys());
       const prevKey = columns[columnIndex - 1]?.key;
       const key = column.key;
-      if (wishlistKeys.has(key) && !wishlistKeys.has(prevKey)) {
-        cell.classList.add(
-          "announcement-col-group-start",
-          "announcement-col-group-wishlists"
-        );
-      } else if (spendKeys.has(key) && !spendKeys.has(prevKey)) {
+      if (spendKeys.has(key) && !spendKeys.has(prevKey)) {
         cell.classList.add(
           "announcement-col-group-start",
           "announcement-col-group-spend"
@@ -10077,6 +10113,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       gameDetailTab = gameDetailTabFromUrl();
       const showAnalytics = gameDetailTab === "analytics";
       const showCoverage = gameDetailTab === "coverage";
+      const showWishlists = gameDetailTab === "wishlists";
       const showAnnouncements = gameDetailTab === "announcements";
       // Key art and game links belong to Announcements only.
       if (showAnnouncements) {
@@ -10087,6 +10124,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
         setAppTitle(activeGameTitle);
       }
       renderGameDetailTabs();
+      gameSections?.classList.toggle("is-wishlists-tab", showWishlists);
+      panel?.classList.toggle("is-wishlists-tab", showWishlists);
       if (showAnalytics) {
         hideMediaCoverageViewportHScroll();
         // Analytics tab: campaign spend + best/worst beat only.
@@ -10098,6 +10137,11 @@ const mediaCoverageViewportHScroll = document.getElementById(
       }
       if (showCoverage) {
         void renderGameDetailMediaCoverage(activeGameTitle);
+        return;
+      }
+      if (showWishlists) {
+        hideMediaCoverageViewportHScroll();
+        gameSections.appendChild(buildPlatformWishlistsSection());
         return;
       }
       hideMediaCoverageViewportHScroll();
@@ -11009,14 +11053,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       }
       setAddRowPressReleaseFile(file);
       showAddRowError("");
-    });
-    ADD_ROW_WISHLIST_FIELDS.forEach(({ input }) => {
-      if (!input) return;
-      input.addEventListener("blur", () => {
-        input.value = formatCoverageStat(input.value);
-        syncAddRowTotalWishlists();
-      });
-      input.addEventListener("input", syncAddRowTotalWishlists);
     });
     ADD_ROW_SPEND_FIELDS.forEach(({ input }) => {
       if (!input) return;

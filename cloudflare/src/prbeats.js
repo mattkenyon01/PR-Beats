@@ -34,13 +34,6 @@ const DISPLAY_COLUMNS = [
   { key: "pressReleasePdf", label: "Press release PDF" },
   { key: "estimatedReach", label: "Estimated Reach" },
   { key: "highlights", label: "Highlights" },
-  { key: "totalWishlists", label: "Total Wishlists" },
-  { key: "wishlistsSteam", label: "Steam Wishlists" },
-  { key: "wishlistsSwitch2", label: "Switch 2 Wishlists" },
-  { key: "wishlistsSwitch", label: "Switch Wishlists" },
-  { key: "wishlistsXbox", label: "Xbox Wishlists" },
-  { key: "wishlistsPs5", label: "PS5 Wishlists" },
-  { key: "wishlistsPs4", label: "PS4 Wishlists" },
   { key: "totalBeatCosts", label: "Total BEAT Costs" },
   { key: "spendMediaCreator", label: "Media Creator Spend" },
   { key: "spendAgency", label: "Agency Spend" },
@@ -1358,12 +1351,6 @@ function rowFromDb(record) {
 
 /** Extra per-announcement metrics: [row key, D1 column]. */
 const EXTRA_ANNOUNCEMENT_FIELDS = [
-  ["wishlistsSteam", "wishlists_steam"],
-  ["wishlistsSwitch2", "wishlists_switch2"],
-  ["wishlistsSwitch", "wishlists_switch"],
-  ["wishlistsXbox", "wishlists_xbox"],
-  ["wishlistsPs5", "wishlists_ps5"],
-  ["wishlistsPs4", "wishlists_ps4"],
   ["spendMediaCreator", "spend_media_creator"],
   ["spendAgency", "spend_agency"],
   ["spendAssetProduction", "spend_asset_production"],
@@ -1373,6 +1360,106 @@ const EXTRA_ANNOUNCEMENT_FIELDS = [
   ["impressions", "impressions"],
   ["performanceRating", "performance_rating"],
 ];
+
+const GAME_PLATFORM_WISHLIST_IDS = [
+  "steam",
+  "switch2",
+  "switch",
+  "xbox",
+  "ps5",
+  "ps4",
+];
+
+function emptyPlatformWishlistRow(date = "") {
+  return {
+    date: String(date || "").trim(),
+    ...Object.fromEntries(GAME_PLATFORM_WISHLIST_IDS.map((id) => [id, ""])),
+  };
+}
+
+function emptyPlatformWishlists() {
+  return [];
+}
+
+function normalizePlatformWishlistRow(raw) {
+  const row = emptyPlatformWishlistRow();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return row;
+  row.date = String(raw.date ?? "").trim();
+  for (const id of GAME_PLATFORM_WISHLIST_IDS) {
+    const next = String(
+      raw[id] ?? raw[`wishlists${id}`] ?? raw[`wishlists${id[0].toUpperCase()}${id.slice(1)}`] ?? ""
+    ).trim();
+    row[id] = next;
+  }
+  // Legacy beat-style keys.
+  const legacy = {
+    steam: raw.wishlistsSteam,
+    switch2: raw.wishlistsSwitch2,
+    switch: raw.wishlistsSwitch,
+    xbox: raw.wishlistsXbox,
+    ps5: raw.wishlistsPs5,
+    ps4: raw.wishlistsPs4,
+  };
+  for (const id of GAME_PLATFORM_WISHLIST_IDS) {
+    if (!row[id] && legacy[id] != null) {
+      row[id] = String(legacy[id] || "").trim();
+    }
+  }
+  return row;
+}
+
+function platformWishlistRowHasValues(row) {
+  if (!row) return false;
+  if (String(row.date || "").trim()) return true;
+  return GAME_PLATFORM_WISHLIST_IDS.some((id) => String(row[id] || "").trim());
+}
+
+function parseLegacyFlatPlatformWishlists(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return emptyPlatformWishlistRow();
+  }
+  return normalizePlatformWishlistRow(value);
+}
+
+function parsePlatformWishlists(raw) {
+  if (!raw) return emptyPlatformWishlists();
+  let value = raw;
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!text || text === "{}") return emptyPlatformWishlists();
+    try {
+      value = JSON.parse(text);
+    } catch {
+      return emptyPlatformWishlists();
+    }
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => normalizePlatformWishlistRow(entry))
+      .filter((row) => platformWishlistRowHasValues(row));
+  }
+  if (value && typeof value === "object") {
+    // Prefer nested series if present.
+    if (Array.isArray(value.rows)) {
+      return parsePlatformWishlists(value.rows);
+    }
+    if (Array.isArray(value.entries)) {
+      return parsePlatformWishlists(value.entries);
+    }
+    const legacy = parseLegacyFlatPlatformWishlists(value);
+    return platformWishlistRowHasValues(legacy) ? [legacy] : emptyPlatformWishlists();
+  }
+  return emptyPlatformWishlists();
+}
+
+function serializePlatformWishlists(value) {
+  return JSON.stringify(parsePlatformWishlists(value));
+}
+
+function platformWishlistsAreEmpty(series) {
+  const rows = Array.isArray(series) ? series : parsePlatformWishlists(series);
+  return !rows.some((row) => platformWishlistRowHasValues(row));
+}
 const EXTRA_COLUMNS_SQL = EXTRA_ANNOUNCEMENT_FIELDS.map(([, col]) => col).join(
   ", "
 );
@@ -3045,6 +3132,7 @@ async function ensureGamesTable(db) {
         store_links TEXT NOT NULL DEFAULT '[]',
         steam_wishlists TEXT NOT NULL DEFAULT '',
         steam_wishlists_updated_at TEXT NOT NULL DEFAULT '',
+        platform_wishlists TEXT NOT NULL DEFAULT '{}',
         archived INTEGER NOT NULL DEFAULT 0,
         sort_order INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -3055,6 +3143,7 @@ async function ensureGamesTable(db) {
   for (const sql of [
     `ALTER TABLE games ADD COLUMN steam_wishlists TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE games ADD COLUMN steam_wishlists_updated_at TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE games ADD COLUMN platform_wishlists TEXT NOT NULL DEFAULT '{}'`,
     `ALTER TABLE games ADD COLUMN archived INTEGER NOT NULL DEFAULT 0`,
   ]) {
     try {
@@ -3210,10 +3299,39 @@ function gameFromDb(record, announcementCount = 0) {
     keyArt: record.key_art ?? "",
     pressKit: record.press_kit ?? "",
     storeLinks: parseStoreLinks(record.store_links),
+    platformWishlists: parsePlatformWishlists(record.platform_wishlists),
     archived: Boolean(Number(record.archived) || 0),
     sortOrder: Number(record.sort_order) || 0,
     announcementCount: Number(announcementCount) || 0,
   };
+}
+
+async function backfillPlatformWishlistsFromBeats(db, gameTitle) {
+  const title = String(gameTitle || "").trim();
+  if (!title) return emptyPlatformWishlists();
+  const row = await db
+    .prepare(
+      `SELECT wishlists_steam, wishlists_switch2, wishlists_switch,
+              wishlists_xbox, wishlists_ps5, wishlists_ps4, total_wishlists, date
+       FROM announcements
+       WHERE lower(trim(game_title)) = lower(trim(?))
+       ORDER BY date DESC, updated_at DESC
+       LIMIT 1`
+    )
+    .bind(title)
+    .first();
+  if (!row) return emptyPlatformWishlists();
+  return parsePlatformWishlists([
+    {
+      date: row.date || "",
+      steam: row.wishlists_steam,
+      switch2: row.wishlists_switch2,
+      switch: row.wishlists_switch,
+      xbox: row.wishlists_xbox,
+      ps5: row.wishlists_ps5,
+      ps4: row.wishlists_ps4,
+    },
+  ]);
 }
 
 async function backfillGamesFromAnnouncements(db) {
@@ -3293,9 +3411,28 @@ async function listGames(db) {
     )
     .all();
 
-  return (result.results || []).map((row) =>
-    gameFromDb(row, row.announcement_count)
-  );
+  const games = [];
+  for (const row of result.results || []) {
+    let platformWishlists = parsePlatformWishlists(row.platform_wishlists);
+    if (platformWishlistsAreEmpty(platformWishlists)) {
+      const fromBeats = await backfillPlatformWishlistsFromBeats(db, row.title);
+      if (!platformWishlistsAreEmpty(fromBeats)) {
+        platformWishlists = fromBeats;
+        const serialized = serializePlatformWishlists(fromBeats);
+        await db
+          .prepare(
+            `UPDATE games
+             SET platform_wishlists = ?, updated_at = datetime('now')
+             WHERE id = ?`
+          )
+          .bind(serialized, row.id)
+          .run();
+        row.platform_wishlists = serialized;
+      }
+    }
+    games.push(gameFromDb(row, row.announcement_count));
+  }
+  return games;
 }
 
 async function createGame(db, body) {
@@ -3385,6 +3522,10 @@ async function updateGame(db, gameId, body) {
     body?.storeLinks !== undefined
       ? serializeStoreLinks(body.storeLinks)
       : String(existing.store_links || "[]");
+  const platformWishlists =
+    body?.platformWishlists !== undefined
+      ? serializePlatformWishlists(body.platformWishlists)
+      : String(existing.platform_wishlists || "{}");
   const archived =
     body?.archived !== undefined
       ? body.archived === true ||
@@ -3398,10 +3539,18 @@ async function updateGame(db, gameId, body) {
   await db
     .prepare(
       `UPDATE games
-       SET title = ?, key_art = ?, press_kit = ?, store_links = ?, archived = ?, updated_at = datetime('now')
+       SET title = ?, key_art = ?, press_kit = ?, store_links = ?, platform_wishlists = ?, archived = ?, updated_at = datetime('now')
        WHERE id = ?`
     )
-    .bind(nextTitle, keyArt, pressKit, storeLinks, archived, gameId)
+    .bind(
+      nextTitle,
+      keyArt,
+      pressKit,
+      storeLinks,
+      platformWishlists,
+      archived,
+      gameId
+    )
     .run();
 
   if (previousTitle && nextTitle !== previousTitle) {
