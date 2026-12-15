@@ -1832,6 +1832,10 @@ body.admin-page:has(.admin-app.is-grid-layout) {
   display: none !important;
 }
 
+.game-detail-header[hidden] {
+  display: none;
+}
+
 .game-detail-header {
   display: grid;
   grid-template-columns: minmax(8rem, 12rem) 1fr;
@@ -1896,6 +1900,110 @@ body.admin-page:has(.admin-app.is-grid-layout) {
   word-break: break-all;
 }
 
+.game-detail-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.75rem 0 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.wishlist-chart-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.wishlist-chart-controls .game-detail-section-title {
+  margin: 0;
+}
+
+.beat-charts-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 1100px) {
+  .beat-charts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Wishlists over time: slightly wider, same height. */
+.game-wishlist-chart .wishlist-chart-canvas {
+  margin-left: -2.5rem;
+  width: calc(100% + 2.5rem);
+}
+
+.game-beat-gain-chart .wishlist-chart-canvas,
+.game-beat-cost-chart .wishlist-chart-canvas {
+  padding-top: 2.75rem;
+}
+
+.beat-gain-window-buttons {
+  display: flex;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.beat-gain-window-btn {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.beat-gain-window-btn.is-active {
+  color: var(--text);
+  border-color: var(--text);
+}
+
+.wishlist-chart-import-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--btn-ghost-hover, transparent);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.wishlist-chart-import-btn:hover {
+  border-color: var(--text-muted);
+}
+
+.game-detail-tab {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.game-detail-tab:hover {
+  color: var(--text);
+}
+
+.game-detail-tab.is-active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
 .game-detail-meta-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1904,6 +2012,70 @@ body.admin-page:has(.admin-app.is-grid-layout) {
 
 .game-section.game-section-detail {
   position: relative;
+}
+
+.admin-app.is-game-detail .game-announcements-table-wrap {
+  border-radius: 0.5rem;
+}
+
+.admin-app.is-game-detail .announcement-col-group-start {
+  border-left: 4px solid var(--text-secondary);
+  padding-left: 1rem;
+}
+
+.game-campaign-summary {
+  margin-bottom: 0;
+}
+
+.game-campaign-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.game-campaign-summary-card {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  min-height: 0;
+  padding: 1rem 1.05rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface, var(--panel));
+}
+
+.game-campaign-summary-label {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.game-campaign-summary-value {
+  margin: 0;
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text);
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-campaign-summary-hint {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--muted, var(--text-muted));
+}
+
+@media (max-width: 900px) {
+  .game-campaign-summary-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .game-detail-section-heading {
@@ -4909,12 +5081,126 @@ html[data-theme="dark"] .media-coverage-stat-icon:not(.is-youtube):not(.is-bilib
 .admin-app .col-date,
 .admin-app .col-month,
 .admin-app .col-trailer,
-.admin-app .col-pressReleasePdf,
 .admin-app .col-estimatedReach,
 .admin-app .col-highlights,
-.admin-app .col-totalWishlists {
+.admin-app .col-totalWishlists,
+.admin-app .col-wishlistsSteam,
+.admin-app .col-wishlistsSwitch2,
+.admin-app .col-wishlistsSwitch,
+.admin-app .col-wishlistsXbox,
+.admin-app .col-wishlistsPs5,
+.admin-app .col-wishlistsPs4,
+.admin-app .col-spendMediaCreator,
+.admin-app .col-spendAgency,
+.admin-app .col-spendAssetProduction,
+.admin-app .col-spendPaidBoost,
+.admin-app .col-spendEventCosts,
+.admin-app .col-totalBeatCosts,
+.admin-app .col-impressions,
+.admin-app .col-performanceRating {
   width: 10rem;
   min-width: 10rem;
+}
+
+.admin-app th .col-platform-icon {
+  float: right;
+  width: 16px;
+  height: 16px;
+  margin: 0 0 0 0.35rem;
+  object-fit: contain;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.admin-app th .col-platform-icon[src*="Xbox"],
+.admin-app th .col-platform-icon[src*="Steam"] {
+  border-radius: 50%;
+}
+
+.admin-app th .col-platform-icon[src*="Switch"],
+.admin-app th .col-platform-icon[src*="PS"] {
+  border-radius: 0.3rem;
+}
+
+.admin-app td.currency-col {
+  text-align: right;
+}
+
+.currency-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-app td .currency-input-wrap .currency-symbol,
+.currency-input-wrap .currency-symbol {
+  flex: 0 0 auto;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: inherit;
+  user-select: none;
+}
+
+.currency-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.currency-input-readonly,
+.cell-input.total-beat-costs-auto {
+  cursor: default;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.currency-display-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.game-campaign-summary-value .currency-display-wrap,
+.currency-display-wrap {
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+}
+
+.currency-display-wrap .currency-symbol {
+  flex: 0 0 auto;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: inherit;
+}
+
+.currency-display-wrap .currency-amount {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.wishlist-platform-input.is-platform-off,
+.wishlist-platform-input:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-align: left;
 }
 
 .admin-app .col-platforms,
@@ -4933,26 +5219,40 @@ html[data-theme="dark"] .media-coverage-stat-icon:not(.is-youtube):not(.is-bilib
   white-space: nowrap;
 }
 
-.admin-app .col-pressReleasePdf,
 .admin-app td.press-release-col {
-  width: 7.5rem;
-  min-width: 7.5rem;
+  width: 1%;
+  min-width: 0;
+  max-width: 9.25rem;
   white-space: nowrap;
   vertical-align: middle;
+  padding: 0.35rem 0.55rem;
+  text-align: center;
+}
+
+.admin-app th.col-pressReleasePdf {
+  white-space: normal;
+  line-height: 1.15;
+  font-size: 0.74rem;
+  text-align: center;
+  vertical-align: bottom;
+  max-width: 5rem;
+  padding: 0.35rem 0.55rem;
 }
 
 .press-release-cell {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 0.25rem;
+  justify-content: center;
+  gap: 0.15rem;
   min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .press-release-actions {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
+  gap: 0.15rem;
   flex: 0 0 auto;
 }
 
@@ -5352,6 +5652,14 @@ html[data-theme="dark"] .media-coverage-stat-icon:not(.is-youtube):not(.is-bilib
   border-color: var(--input-border);
   background: var(--input-bg);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-muted) 35%, transparent);
+}
+
+.admin-app td .currency-input-wrap .cell-input.currency-input {
+  width: auto;
+  flex: 1 1 0;
+  min-width: 2.5rem;
+  text-align: right;
+  direction: ltr;
 }
 
 .edit-hint {

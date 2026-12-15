@@ -39,7 +39,7 @@ export const DISPLAY_COLUMNS = [
   },
   {
     key: "pressReleasePdf",
-    label: "Press Release PDF Space",
+    label: "Press release PDF",
     aliases: [
       "press release pdf space",
       "press release pdf",
@@ -76,6 +76,116 @@ export const DISPLAY_COLUMNS = [
       "wishlist",
       "wishlist delta",
     ],
+  },
+  {
+    key: "wishlistsSteam",
+    label: "Steam Wishlists",
+    platformId: "steam",
+    optionalInStatus: true,
+    aliases: ["steam wishlists", "steam wishlist", "wishlists steam"],
+  },
+  {
+    key: "wishlistsSwitch2",
+    label: "Switch 2 Wishlists",
+    platformId: "switch2",
+    optionalInStatus: true,
+    aliases: ["switch 2 wishlists", "switch 2 wishlist", "wishlists switch 2"],
+  },
+  {
+    key: "wishlistsSwitch",
+    label: "Switch Wishlists",
+    platformId: "switch",
+    optionalInStatus: true,
+    aliases: ["switch wishlists", "switch wishlist", "wishlists switch"],
+  },
+  {
+    key: "wishlistsXbox",
+    label: "Xbox Wishlists",
+    platformId: "xbox",
+    optionalInStatus: true,
+    aliases: ["xbox wishlists", "xbox wishlist", "wishlists xbox"],
+  },
+  {
+    key: "wishlistsPs5",
+    label: "PS5 Wishlists",
+    platformId: "ps5",
+    optionalInStatus: true,
+    aliases: ["ps5 wishlists", "ps5 wishlist", "wishlists ps5"],
+  },
+  {
+    key: "wishlistsPs4",
+    label: "PS4 Wishlists",
+    platformId: "ps4",
+    optionalInStatus: true,
+    aliases: ["ps4 wishlists", "ps4 wishlist", "wishlists ps4"],
+  },
+  {
+    key: "totalBeatCosts",
+    label: "Total BEAT Costs",
+    optionalInStatus: true,
+    aliases: [
+      "total beat costs",
+      "total beat cost",
+      "beat costs",
+      "total spend",
+    ],
+  },
+  {
+    key: "spendMediaCreator",
+    label: "Media Creator Spend",
+    optionalInStatus: true,
+    aliases: [
+      "media creator spend",
+      "media creator",
+      "media/creator spend",
+      "creator spend",
+    ],
+  },
+  {
+    key: "spendAgency",
+    label: "Agency Spend",
+    optionalInStatus: true,
+    aliases: ["agency spend", "agency", "agency cost", "agency costs"],
+  },
+  {
+    key: "spendAssetProduction",
+    label: "Asset Production Spend",
+    optionalInStatus: true,
+    aliases: [
+      "asset production spend",
+      "asset production",
+      "asset production cost",
+      "asset production costs",
+    ],
+  },
+  {
+    key: "spendPaidBoost",
+    label: "Paid Boost Spend",
+    optionalInStatus: true,
+    aliases: [
+      "paid boost spend",
+      "paid boost",
+      "paid boost cost",
+      "paid boost costs",
+    ],
+  },
+  {
+    key: "spendEventCosts",
+    label: "Event Costs",
+    optionalInStatus: true,
+    aliases: ["event costs", "event cost", "event spend"],
+  },
+  {
+    key: "impressions",
+    label: "Impressions",
+    optionalInStatus: true,
+    aliases: ["impressions", "total impressions"],
+  },
+  {
+    key: "performanceRating",
+    label: "Performance Rating",
+    optionalInStatus: true,
+    aliases: ["performance rating", "performance", "rating"],
   },
   {
     key: "coverageLinks",
@@ -1686,6 +1796,7 @@ export function csvToTable(text) {
     perGame: Boolean(def.perGame),
     linkSection: Boolean(def.linkSection),
     optionalInStatus: Boolean(def.optionalInStatus),
+    platformId: def.platformId || "",
     hiddenInTable: Boolean(def.hiddenInTable),
     sourceIndex: def.derived ? -1 : findSourceIndex(headers, def.aliases),
   }));
@@ -2294,7 +2405,7 @@ export function formatCoverageStat(value) {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
 
-  const cleaned = raw.replace(/,/g, "");
+  const cleaned = raw.replace(/[$£€]/g, "").replace(/[\s,]/g, "");
   if (/^-?\d+(\.\d+)?$/.test(cleaned)) {
     const negative = cleaned.startsWith("-");
     const [intPart, decPart] = cleaned.replace(/^-/, "").split(".");

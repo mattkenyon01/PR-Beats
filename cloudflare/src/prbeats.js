@@ -31,10 +31,24 @@ const DISPLAY_COLUMNS = [
   { key: "month", label: "Month" },
   { key: "platforms", label: "Platforms" },
   { key: "trailer", label: "Trailer" },
-  { key: "pressReleasePdf", label: "Press Release PDF Space" },
+  { key: "pressReleasePdf", label: "Press release PDF" },
   { key: "estimatedReach", label: "Estimated Reach" },
   { key: "highlights", label: "Highlights" },
   { key: "totalWishlists", label: "Total Wishlists" },
+  { key: "wishlistsSteam", label: "Steam Wishlists" },
+  { key: "wishlistsSwitch2", label: "Switch 2 Wishlists" },
+  { key: "wishlistsSwitch", label: "Switch Wishlists" },
+  { key: "wishlistsXbox", label: "Xbox Wishlists" },
+  { key: "wishlistsPs5", label: "PS5 Wishlists" },
+  { key: "wishlistsPs4", label: "PS4 Wishlists" },
+  { key: "totalBeatCosts", label: "Total BEAT Costs" },
+  { key: "spendMediaCreator", label: "Media Creator Spend" },
+  { key: "spendAgency", label: "Agency Spend" },
+  { key: "spendAssetProduction", label: "Asset Production Spend" },
+  { key: "spendPaidBoost", label: "Paid Boost Spend" },
+  { key: "spendEventCosts", label: "Event Costs" },
+  { key: "impressions", label: "Impressions" },
+  { key: "performanceRating", label: "Performance Rating" },
   { key: "coverageLinks", label: "Coverage Links" },
   { key: "mediaCoverage", label: "Media Coverage", perGame: true },
   { key: "gameImage", label: "Game Image", perGame: true },
@@ -1267,11 +1281,48 @@ function rowFromDb(record) {
     estimatedReach: record.estimated_reach ?? "",
     highlights: record.highlights ?? "",
     totalWishlists: record.total_wishlists ?? "",
+    ...Object.fromEntries(
+      EXTRA_ANNOUNCEMENT_FIELDS.map(([key, column]) => [
+        key,
+        record[column] ?? "",
+      ])
+    ),
     coverageLinks: record.coverage_links ?? "",
     mediaCoverage: record.media_coverage ?? "",
     gameImage: record.game_image ?? "",
   };
 }
+
+/** Extra per-announcement metrics: [row key, D1 column]. */
+const EXTRA_ANNOUNCEMENT_FIELDS = [
+  ["wishlistsSteam", "wishlists_steam"],
+  ["wishlistsSwitch2", "wishlists_switch2"],
+  ["wishlistsSwitch", "wishlists_switch"],
+  ["wishlistsXbox", "wishlists_xbox"],
+  ["wishlistsPs5", "wishlists_ps5"],
+  ["wishlistsPs4", "wishlists_ps4"],
+  ["spendMediaCreator", "spend_media_creator"],
+  ["spendAgency", "spend_agency"],
+  ["spendAssetProduction", "spend_asset_production"],
+  ["spendPaidBoost", "spend_paid_boost"],
+  ["spendEventCosts", "spend_event_costs"],
+  ["totalBeatCosts", "total_beat_costs"],
+  ["impressions", "impressions"],
+  ["performanceRating", "performance_rating"],
+];
+const EXTRA_COLUMNS_SQL = EXTRA_ANNOUNCEMENT_FIELDS.map(([, col]) => col).join(
+  ", "
+);
+const EXTRA_PLACEHOLDERS_SQL = EXTRA_ANNOUNCEMENT_FIELDS.map(() => "?").join(
+  ", "
+);
+const EXTRA_UPDATE_SQL = EXTRA_ANNOUNCEMENT_FIELDS.map(
+  ([, col]) => `${col} = excluded.${col}`
+).join(",\n        ");
+const extraValues = (row) =>
+  EXTRA_ANNOUNCEMENT_FIELDS.map(([key]) => String(row?.[key] ?? ""));
+
+let announcementColumnsEnsured = false;
 
 async function ensureMediaCoverageColumn(db) {
   try {
@@ -1283,6 +1334,19 @@ async function ensureMediaCoverageColumn(db) {
   } catch {
     // Column already exists.
   }
+  if (announcementColumnsEnsured) return;
+  for (const [, column] of EXTRA_ANNOUNCEMENT_FIELDS) {
+    try {
+      await db
+        .prepare(
+          `ALTER TABLE announcements ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`
+        )
+        .run();
+    } catch {
+      // Column already exists.
+    }
+  }
+  announcementColumnsEnsured = true;
 }
 
 /** Keep each media-coverage chunk well under D1's 2MB row limit. */
@@ -2754,9 +2818,10 @@ async function upsertAnnouncement(db, ownerUid, id, row) {
         id, owner_uid, game_title, announcement_title, date, month,
         platforms, trailer, press_release_pdf, estimated_reach,
         highlights, total_wishlists, coverage_links, media_coverage,
-        game_image, sort_order, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        game_image, sort_order, ${EXTRA_COLUMNS_SQL}, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${EXTRA_PLACEHOLDERS_SQL}, datetime('now'))
       ON CONFLICT(id) DO UPDATE SET
+        ${EXTRA_UPDATE_SQL},
         owner_uid = excluded.owner_uid,
         game_title = excluded.game_title,
         announcement_title = excluded.announcement_title,
@@ -2790,7 +2855,8 @@ async function upsertAnnouncement(db, ownerUid, id, row) {
       String(row.coverageLinks ?? ""),
       "",
       gameImageValue,
-      sortOrder
+      sortOrder,
+      ...extraValues(row)
     )
     .run();
 
@@ -2860,8 +2926,8 @@ async function replaceAnnouncements(db, ownerUid, rows, expectedRevision) {
             id, owner_uid, game_title, announcement_title, date, month,
             platforms, trailer, press_release_pdf, estimated_reach,
             highlights, total_wishlists, coverage_links, media_coverage,
-            game_image, sort_order, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+            game_image, sort_order, ${EXTRA_COLUMNS_SQL}, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${EXTRA_PLACEHOLDERS_SQL}, datetime('now'))`
         )
         .bind(
           id,
@@ -2879,7 +2945,8 @@ async function replaceAnnouncements(db, ownerUid, rows, expectedRevision) {
           String(row.coverageLinks ?? ""),
           "",
           String(row.gameImage ?? "").trim(),
-          index
+          index,
+          ...extraValues(row)
         )
     );
   });
