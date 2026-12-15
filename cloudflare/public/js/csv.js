@@ -7,11 +7,13 @@ export const DISPLAY_COLUMNS = [
   },
   {
     key: "announcementTitle",
-    label: "Announcement Title",
+    label: "Beat Title",
     aliases: [
       "campaign name",
       "campaign",
       "campaign title",
+      "beat title",
+      "beat",
       "announcement title",
       "announcement",
     ],
@@ -174,12 +176,6 @@ export const DISPLAY_COLUMNS = [
     label: "Event Costs",
     optionalInStatus: true,
     aliases: ["event costs", "event cost", "event spend"],
-  },
-  {
-    key: "impressions",
-    label: "Impressions",
-    optionalInStatus: true,
-    aliases: ["impressions", "total impressions"],
   },
   {
     key: "performanceRating",

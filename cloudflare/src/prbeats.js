@@ -26,7 +26,7 @@ const DEFAULT_FIREBASE_PROJECT_ID = "prbeats-996dd";
 
 const DISPLAY_COLUMNS = [
   { key: "gameTitle", label: "Game Title" },
-  { key: "announcementTitle", label: "Announcement Title" },
+  { key: "announcementTitle", label: "Beat Title" },
   { key: "date", label: "Date" },
   { key: "month", label: "Month" },
   { key: "platforms", label: "Platforms" },
@@ -47,7 +47,6 @@ const DISPLAY_COLUMNS = [
   { key: "spendAssetProduction", label: "Asset Production Spend" },
   { key: "spendPaidBoost", label: "Paid Boost Spend" },
   { key: "spendEventCosts", label: "Event Costs" },
-  { key: "impressions", label: "Impressions" },
   { key: "performanceRating", label: "Performance Rating" },
   { key: "coverageLinks", label: "Coverage Links" },
   { key: "mediaCoverage", label: "Media Coverage", perGame: true },

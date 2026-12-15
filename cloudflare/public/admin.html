@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="images/SilverLiningIcon.png" />
   <link rel="apple-touch-icon" href="images/SilverLiningIcon.png" />
   <script src="js/theme-boot.js"></script>
-  <link rel="stylesheet" href="styles.css?v=catalog-sections-3" />
+  <link rel="stylesheet" href="styles.css?v=catalog-sections-4" />
 </head>
 <body class="admin-page">
   <p class="note" id="loading">Checking sign-in…</p>
@@ -189,7 +189,7 @@
 
       <section id="dropzone" class="dropzone">
         <strong>Drop a CSV here</strong>
-        <p>Or use the upload button. Shows Announcement Title, Date, Month, Platforms, Trailer, Press release PDF, Estimated Reach, and Total Wishlists.</p>
+        <p>Or use the upload button. Shows Beat Title, Date, Month, Platforms, Trailer, Press release PDF, Estimated Reach, and Total Wishlists.</p>
       </section>
 
       <p class="admin-error" id="error" hidden></p>
@@ -450,7 +450,7 @@
   <dialog class="add-row-dialog" id="add-row-dialog" aria-labelledby="add-row-dialog-title">
     <form class="add-row-dialog-panel" id="add-row-form" method="dialog">
       <header class="add-row-dialog-header">
-        <h2 id="add-row-dialog-title">Add announcement</h2>
+        <h2 id="add-row-dialog-title">Add beat</h2>
         <button type="button" class="btn-icon dialog-close-btn" id="add-row-dialog-close" aria-label="Close" title="Close">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18"/>
@@ -461,7 +461,7 @@
 
       <div class="add-row-dialog-body">
         <label>
-          Announcement title
+          Beat title
           <input id="add-row-announcement-title" type="text" autocomplete="off" required />
         </label>
         <label>
@@ -597,10 +597,6 @@
             </span>
           </label>
         </div>
-        <label>
-          Impressions
-          <input id="add-row-impressions" type="text" inputmode="numeric" autocomplete="off" />
-        </label>
         <div class="add-row-performance-rating">
           <span class="add-row-field-label">Performance rating</span>
           <p class="add-row-field-hint">
@@ -1002,7 +998,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       { key: "spendEventCosts", input: document.getElementById("add-row-spend-event-costs") },
     ];
     const addRowTotalBeatCosts = document.getElementById("add-row-total-beat-costs");
-    const addRowImpressions = document.getElementById("add-row-impressions");
     const addRowPerformanceRatingHost = document.getElementById(
       "add-row-performance-rating"
     );
@@ -1230,12 +1225,16 @@ const mediaCoverageViewportHScroll = document.getElementById(
 
     function gameDetailTabFromUrl() {
       const tab = new URL(window.location.href).searchParams.get("tab");
-      return tab === "analytics" ? "analytics" : "home";
+      if (tab === "announcements" || tab === "home") return "announcements";
+      if (tab === "coverage" || tab === "media") return "coverage";
+      // Analytics is the default game page (including legacy ?tab=analytics).
+      return "analytics";
     }
 
     function syncGameTabToUrl(tab) {
       replaceUrlSearch((params) => {
-        if (tab === "analytics") params.set("tab", "analytics");
+        if (tab === "announcements") params.set("tab", "announcements");
+        else if (tab === "coverage") params.set("tab", "coverage");
         else params.delete("tab");
       });
     }
@@ -1513,7 +1512,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       "spendPaidBoost",
       "spendEventCosts",
       "totalBeatCosts",
-      "impressions",
       "performanceRating",
     ];
     const BEAT_SPEND_KEYS = new Set([
@@ -1538,7 +1536,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       "wishlistsXbox",
       "wishlistsPs5",
       "wishlistsPs4",
-      "impressions",
     ]);
 
     function normalizeAnnouncementRow(row = {}) {
@@ -1815,8 +1812,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
       const titleEl = document.getElementById("add-row-dialog-title");
       if (titleEl) {
         titleEl.textContent = addRowGameTitleLocked
-          ? `Add announcement - ${addRowGameTitleLocked}`
-          : "Add announcement";
+          ? `Add beat - ${addRowGameTitleLocked}`
+          : "Add beat";
       }
       renderAddRowPlatformOptions();
       mountAddRowPerformanceRating("");
@@ -1838,8 +1835,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
       if (!gameTitle || !announcementTitle) {
         showAddRowError(
           gameTitle
-            ? "Enter an announcement title."
-            : "Open a game first, then add an announcement."
+            ? "Enter a beat title."
+            : "Open a game first, then add a beat."
         );
         return;
       }
@@ -1919,9 +1916,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
           totalBeatCosts: formatCurrencyDisplay(
             addRowTotalBeatCosts?.value.trim() || ""
           ),
-          impressions: formatCoverageStat(
-            addRowImpressions?.value.trim() || ""
-          ),
           performanceRating: addRowPerformanceRatingValue || "",
           highlights: addRowHighlights.value.trim(),
           gameImage,
@@ -1942,7 +1936,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
         showSuccess(`Added “${announcementTitle}” under ${gameTitle}.`);
       } catch (error) {
         showAddRowError(
-          error instanceof Error ? error.message : "Could not add announcement."
+          error instanceof Error ? error.message : "Could not add beat."
         );
       } finally {
         submitBtn.disabled = false;
@@ -2393,7 +2387,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       menu._trigger = settingsBtn;
 
       const addItem = createGameSettingsMenuItem(
-        "Add announcement",
+        "Add beat",
         GAME_SETTINGS_ICONS.add
       );
       const uploadItem = createGameSettingsMenuItem(
@@ -3429,7 +3423,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
     async function openGameDetail(gameTitle, { updateUrl = true } = {}) {
       const title = String(gameTitle || "").trim();
       if (!title) return;
-      gameDetailTab = gameDetailTabFromUrl();
+      // Fresh opens land on Analytics; URL restores keep the linked tab.
+      gameDetailTab = updateUrl ? "analytics" : gameDetailTabFromUrl();
 
       // 1) Show loading UI only — no game detail work yet.
       const token = showGameLoadingScreen(title);
@@ -3444,7 +3439,10 @@ const mediaCoverageViewportHScroll = document.getElementById(
         // 3) Build the game detail behind the opaque loading screen.
         activeGameTitle = title;
         setAppTitle(title);
-        if (updateUrl) syncGameToUrl(title);
+        if (updateUrl) {
+          syncGameToUrl(title);
+          syncGameTabToUrl("analytics");
+        }
         if (currentTable) renderTable(currentTable, currentFileName);
 
         const remaining = minVisibleMs - (performance.now() - shownAt);
@@ -5468,7 +5466,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       const announcement =
         targetRow.announcementTitle ||
         targetRow.gameTitle ||
-        "Announcement";
+        "Beat";
       const rawValue = targetRow[key] || "";
       const existing = parseCoverageLinksValue(rawValue);
       const rows = addBlank ? [...existing, emptyCoverageLink()] : existing;
@@ -6781,7 +6779,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       spendPaidBoost: 9 * 16,
       spendEventCosts: 8 * 16,
       totalBeatCosts: 9 * 16,
-      impressions: 8 * 16,
       performanceRating: 9 * 16,
       coverageLinks: 9 * 16,
     };
@@ -7210,8 +7207,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
         count === 0
           ? `Delete “${key}”? This cannot be undone.`
           : count === 1
-            ? `Delete “${key}” and its announcement? This cannot be undone.`
-            : `Delete “${key}” and all ${count} announcements? This cannot be undone.`
+            ? `Delete “${key}” and its beat? This cannot be undone.`
+            : `Delete “${key}” and all ${count} beats? This cannot be undone.`
       );
       if (!confirmed) return;
 
@@ -7728,10 +7725,10 @@ const mediaCoverageViewportHScroll = document.getElementById(
         const countBadge = document.createElement("span");
         countBadge.className = "game-card-count";
         countBadge.textContent = String(count);
-        countBadge.title = `${count} announcement${count === 1 ? "" : "s"}`;
+        countBadge.title = `${count} beat${count === 1 ? "" : "s"}`;
         countBadge.setAttribute(
           "aria-label",
-          `${count} announcement${count === 1 ? "" : "s"}`
+          `${count} beat${count === 1 ? "" : "s"}`
         );
 
         heading.appendChild(title);
@@ -7742,9 +7739,9 @@ const mediaCoverageViewportHScroll = document.getElementById(
         addAnnouncementBtn.className = "btn-icon game-card-action game-card-open";
         addAnnouncementBtn.setAttribute(
           "aria-label",
-          `Add announcement for ${game.title}`
+          `Add beat for ${game.title}`
         );
-        addAnnouncementBtn.title = "Add announcement";
+        addAnnouncementBtn.title = "Add beat";
         addAnnouncementBtn.innerHTML =
           '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
         addAnnouncementBtn.addEventListener("click", (event) => {
@@ -7923,7 +7920,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       gameDetailHeader.appendChild(copy);
     }
 
-    let gameDetailTab = "home";
+    let gameDetailTab = "analytics";
 
     const STEAM_WISHLIST_STORAGE_KEY = "prbeats-steam-wishlists";
     const steamWishlistByGame = new Map();
@@ -8181,7 +8178,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
           .filter((row) => ((row.gameTitle || "").trim() || "Untitled") === activeGameTitle)
           .map((row) => ({
             ts: dateSortValue(row.date),
-            name: String(row.announcementTitle || "").trim() || "Announcement",
+            name: String(row.announcementTitle || "").trim() || "Beat",
           }))
           .filter((item) => item.ts != null);
         chart.innerHTML = wishlistLineSvg(series, announcements);
@@ -8302,9 +8299,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
         .filter((row) => ((row.gameTitle || "").trim() || "Untitled") === activeGameTitle)
         .map((row) => ({
           row,
-          name: String(row.announcementTitle || "").trim() || "Announcement",
+          name: String(row.announcementTitle || "").trim() || "Beat",
           ts: dateSortValue(row.date),
-          impressions: parseWishlistNumber(row.impressions),
           spend: parseWishlistNumber(row.totalBeatCosts) || sumBeatSpend(row),
         }))
         .filter((b) => b.ts != null)
@@ -8438,68 +8434,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
           "Total platform wishlists across beats"
         );
       };
-      draw();
-      return section;
-    }
-
-    function conversionLineSvg(data, days) {
-      const W = 800;
-      const H = 300;
-      const P = 50;
-      const minT = Math.min(...data.map((d) => d.ts));
-      const maxT = Math.max(...data.map((d) => d.ts));
-      const span = Math.max(1, maxT - minT);
-      const maxPct = Math.max(1, ...data.map((d) => d.pct));
-      const x = (t) =>
-        data.length === 1 ? W / 2 : P + ((t - minT) / span) * (W - 2 * P);
-      const y = (v) => H - P - (v / maxPct) * (H - 2 * P);
-      const line = data
-        .map((d) => `${x(d.ts).toFixed(1)},${y(d.pct).toFixed(1)}`)
-        .join(" ");
-      const dots = data
-        .map((d) => {
-          const cx = x(d.ts);
-          const cy = y(d.pct);
-          return `<g>
-            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5" fill="#4dabf7"><title>${escapeHtml(d.name)}: ${d.pct.toFixed(2)}% of impressions became wishlists in ${days} days</title></circle>
-            <text x="${(cx + 8).toFixed(1)}" y="${(cy - 8).toFixed(1)}" font-size="11" fill="currentColor">${escapeHtml(d.name)} · ${d.pct.toFixed(2)}%</text>
-          </g>`;
-        })
-        .join("");
-      return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Wishlists per impression over time">
-        <line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" stroke="currentColor" opacity="0.4"/>
-        <line x1="${P}" y1="${P}" x2="${P}" y2="${H - P}" stroke="currentColor" opacity="0.4"/>
-        <text x="${P - 8}" y="${H - P + 4}" text-anchor="end" font-size="11" fill="currentColor">0%</text>
-        <text x="${P - 8}" y="${P + 4}" text-anchor="end" font-size="11" fill="currentColor">${maxPct.toFixed(1)}%</text>
-        <polyline points="${line}" fill="none" stroke="#4dabf7" stroke-width="2"/>
-        ${dots}
-      </svg>`;
-    }
-
-    /** Wishlists gained per impression, one point per beat (full width). */
-    function buildConversionSection() {
-      const { section, chart } = makeAnalyticsSection(
-        "Wishlists per impression over time",
-        "game-beat-conversion-chart"
-      );
-      const draw = () => {
-        const points = steamCumulativeSeriesForActiveGame();
-        const beats = activeGameBeats().filter((b) => b.impressions > 0);
-        if (!points.length || !beats.length) {
-          chart.innerHTML = emptyChartMessage(
-            "Needs a Steam wishlist import and beats with impressions entered."
-          );
-          return;
-        }
-        const days = beatWindowDays;
-        const data = beats.map((b) => ({
-          name: b.name,
-          ts: b.ts,
-          pct: (gainAfterBeat(points, b.ts, days) / b.impressions) * 100,
-        }));
-        chart.innerHTML = conversionLineSvg(data, days);
-      };
-      beatWindowListeners.add(draw);
       draw();
       return section;
     }
@@ -8658,9 +8592,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
         const beats = (currentTable?.rows || [])
           .filter((row) => ((row.gameTitle || "").trim() || "Untitled") === activeGameTitle)
           .map((row) => ({
-            name: String(row.announcementTitle || "").trim() || "Announcement",
+            name: String(row.announcementTitle || "").trim() || "Beat",
             ts: dateSortValue(row.date),
-            impressions: parseWishlistNumber(row.impressions),
             spend:
               parseWishlistNumber(row.totalBeatCosts) || sumBeatSpend(row),
           }))
@@ -8679,7 +8612,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
           return;
         }
         if (!beats.length) {
-          const msg = '<p class="empty-filter">No announcements with dates for this game.</p>';
+          const msg = '<p class="empty-filter">No beats with dates for this game.</p>';
           chart.innerHTML = msg;
           costChart.innerHTML = msg;
           rateChart.innerHTML = msg;
@@ -8692,9 +8625,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
           const before = wishlistTotalAt(points, b.ts);
           const after = wishlistTotalAt(points, b.ts + windowDays * dayMs);
           const gained = Math.max(0, after - before);
-          const conversion = b.impressions > 0 ? (gained / b.impressions) * 100 : null;
           const costPerWishlist = gained > 0 && b.spend > 0 ? b.spend / gained : null;
-          return { ...b, gained, conversion, costPerWishlist };
+          return { ...b, gained, costPerWishlist };
         });
         chart.innerHTML = beatGainBarSvg(results, windowDays);
         costChart.innerHTML = beatCostBarSvg(results, windowDays);
@@ -8874,8 +8806,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
         .map((r, i) => {
           const cx = P + slot * i + slot / 2;
           const h = (r.gained / max) * (bottom - top);
-          const conv =
-            r.conversion == null ? "" : ` · ${r.conversion.toFixed(1)}% conv.`;
           const lines = wrapLabelLines(r.name, 16);
           const labelTop = bottom + 16;
           const nameTspans = lines
@@ -8883,12 +8813,10 @@ const mediaCoverageViewportHScroll = document.getElementById(
               `<tspan x="${cx.toFixed(1)}" dy="${li === 0 ? 0 : 13}">${escapeHtml(line)}</tspan>`
             )
             .join("");
-          const convY = labelTop + lines.length * 13 + 4;
           return `<g>
-            <rect x="${(cx - barW / 2).toFixed(1)}" y="${(bottom - h).toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="#4dabf7" rx="3"><title>${escapeHtml(r.name)}: +${r.gained.toLocaleString()} wishlists in ${windowDays} days${escapeHtml(conv)}</title></rect>
+            <rect x="${(cx - barW / 2).toFixed(1)}" y="${(bottom - h).toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="#4dabf7" rx="3"><title>${escapeHtml(r.name)}: +${r.gained.toLocaleString()} wishlists in ${windowDays} days</title></rect>
             <text x="${cx.toFixed(1)}" y="${(bottom - h - 6).toFixed(1)}" text-anchor="middle" font-size="11" fill="currentColor">+${r.gained.toLocaleString()}</text>
             <text x="${cx.toFixed(1)}" y="${labelTop}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.85">${nameTspans}</text>
-            ${r.conversion == null ? "" : `<text x="${cx.toFixed(1)}" y="${convY}" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.6">${r.conversion.toFixed(1)}%</text>`}
           </g>`;
         })
         .join("");
@@ -8997,8 +8925,9 @@ const mediaCoverageViewportHScroll = document.getElementById(
       nav.className = "game-detail-tabs";
       nav.setAttribute("aria-label", "Game sections");
       [
-        { id: "home", label: "Home" },
         { id: "analytics", label: "Analytics" },
+        { id: "announcements", label: "Beats" },
+        { id: "coverage", label: "Media Coverage" },
       ].forEach((tab) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -9504,11 +9433,11 @@ const mediaCoverageViewportHScroll = document.getElementById(
       heading.className = "game-detail-section-heading";
       const title = document.createElement("h3");
       title.className = "game-detail-section-title";
-      title.textContent = "Announcements";
+      title.textContent = "Beats";
       heading.appendChild(title);
       heading.appendChild(
         createGameDetailSectionAddButton(
-          "Add announcement",
+          "Add beat",
           addAnnouncementFromGameDetail
         )
       );
@@ -9517,7 +9446,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       if (groups.length === 0) {
         const empty = document.createElement("p");
         empty.className = "empty-filter";
-        empty.textContent = "No announcements yet. Add one to get started.";
+        empty.textContent = "No beats yet. Add one to get started.";
         section.appendChild(empty);
         gameSections.appendChild(section);
         return;
@@ -10144,31 +10073,35 @@ const mediaCoverageViewportHScroll = document.getElementById(
       if (gameDetailEl) gameDetailEl.hidden = false;
       if (gameDetailHeader) gameDetailHeader.hidden = false;
       panel?.classList.remove("is-catalog-table");
-      // The URL is the source of truth, so ?tab=analytics works on first load too.
+      // The URL is the source of truth; Analytics is default when tab is omitted.
       gameDetailTab = gameDetailTabFromUrl();
       const showAnalytics = gameDetailTab === "analytics";
-      // Key art and game links belong to Home only.
-      if (showAnalytics) {
+      const showCoverage = gameDetailTab === "coverage";
+      const showAnnouncements = gameDetailTab === "announcements";
+      // Key art and game links belong to Announcements only.
+      if (showAnnouncements) {
+        renderGameDetailHeader(activeGameTitle);
+      } else {
         gameDetailHeader.hidden = true;
         gameDetailHeader.innerHTML = "";
         setAppTitle(activeGameTitle);
-      } else {
-        renderGameDetailHeader(activeGameTitle);
       }
       renderGameDetailTabs();
-      if (!showAnalytics) {
-        renderGameDetailAnnouncements(visible, columns);
-      }
       if (showAnalytics) {
+        hideMediaCoverageViewportHScroll();
         // Analytics tab: campaign spend + best/worst beat only.
         gameSections.prepend(buildGameCampaignSummarySection(visible));
         gameSections.appendChild(buildWishlistChartSection());
         gameSections.appendChild(buildBeatGainChartSection());
-        gameSections.appendChild(buildConversionSection());
         gameSections.appendChild(buildDecaySection());
         return;
       }
-      void renderGameDetailMediaCoverage(activeGameTitle);
+      if (showCoverage) {
+        void renderGameDetailMediaCoverage(activeGameTitle);
+        return;
+      }
+      hideMediaCoverageViewportHScroll();
+      renderGameDetailAnnouncements(visible, columns);
     }
 
     function renderCatalogAnnouncementsTable(visible, columns) {
@@ -10194,7 +10127,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       ) {
         const empty = document.createElement("p");
         empty.className = "empty-filter";
-        empty.textContent = "No announcements yet.";
+        empty.textContent = "No beats yet.";
         gameSections.appendChild(empty);
         return;
       }
@@ -10913,7 +10846,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
 
     async function downloadAllDataCsvBackup() {
       if (!currentTable?.rows?.length) {
-        setSaveStatus("No announcement data to export.", "error");
+        setSaveStatus("No beat data to export.", "error");
         return;
       }
 
@@ -11093,11 +11026,6 @@ const mediaCoverageViewportHScroll = document.getElementById(
       });
       input.addEventListener("input", syncAddRowTotalBeatCosts);
     });
-    if (addRowImpressions) {
-      addRowImpressions.addEventListener("blur", () => {
-        addRowImpressions.value = formatCoverageStat(addRowImpressions.value);
-      });
-    }
     addRowCoverageCsvImport?.addEventListener("click", () => {
       addRowCoverageCsvInput?.click();
     });

@@ -5225,8 +5225,7 @@ html[data-theme="dark"] .media-coverage-stat-icon:not(.is-youtube):not(.is-bilib
 .admin-app .col-spendAssetProduction,
 .admin-app .col-spendPaidBoost,
 .admin-app .col-spendEventCosts,
-.admin-app .col-totalBeatCosts,
-.admin-app .col-impressions {
+.admin-app .col-totalBeatCosts {
   width: 10rem;
   min-width: 10rem;
 }
