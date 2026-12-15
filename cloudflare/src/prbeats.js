@@ -170,6 +170,7 @@ async function handleApi(request, env, url) {
             saveRow: "PATCH /api/announcements/:id",
             deleteRow: "DELETE /api/announcements/:id",
             mediaCoverage: "GET|PUT /api/media-coverage?game= / body",
+            steamWishlists: "GET|PUT /api/steam-wishlists?game= / body",
             presence: "POST /api/presence",
             uploadImage: "POST /api/game-images",
             getImage: "GET /api/game-images/:ownerUid/:fileName",
@@ -911,6 +912,69 @@ async function handleApi(request, env, url) {
           json(
             withD1(
               { gameTitle, mediaCoverage: saved || mediaCoverage, ok: true },
+              db
+            )
+          )
+        );
+      }
+      return withCors(
+        request,
+        json(
+          {
+            error: "Method not allowed.",
+            allowed: ["GET", "POST", "PUT", "OPTIONS"],
+            method: request.method,
+            path: url.pathname,
+          },
+          405
+        )
+      );
+    }
+
+    if (url.pathname === "/api/steam-wishlists") {
+      const auth = await requireFirebaseUser(
+        request,
+        env.FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID
+      );
+      if (auth.error) return withCors(request, auth.error);
+      if (request.method === "GET") {
+        const gameTitle =
+          String(url.searchParams.get("game") || "").trim() || "Untitled";
+        const db = instrumentDb(env.DB, "Load steam wishlists", url.pathname);
+        const saved = await loadSteamWishlistsForGame(db, gameTitle);
+        return withCors(
+          request,
+          json(
+            withD1(
+              {
+                gameTitle,
+                dayMap: saved.dayMap,
+                updatedAt: saved.updatedAt,
+              },
+              db
+            )
+          )
+        );
+      }
+      if (request.method === "PUT" || request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const gameTitle =
+          String(body?.gameTitle || body?.game || "").trim() || "Untitled";
+        const dayMap = normalizeSteamWishlistDayMap(body?.dayMap ?? body?.wishlists);
+        const db = instrumentDb(env.DB, "Save steam wishlists", url.pathname);
+        await touchAdminPresence(db, auth.user);
+        await saveSteamWishlistsForGame(db, gameTitle, dayMap);
+        const saved = await loadSteamWishlistsForGame(db, gameTitle);
+        return withCors(
+          request,
+          json(
+            withD1(
+              {
+                gameTitle,
+                dayMap: saved.dayMap,
+                updatedAt: saved.updatedAt,
+                ok: true,
+              },
               db
             )
           )
@@ -2980,11 +3044,108 @@ async function ensureGamesTable(db) {
         key_art TEXT NOT NULL DEFAULT '',
         press_kit TEXT NOT NULL DEFAULT '',
         store_links TEXT NOT NULL DEFAULT '[]',
+        steam_wishlists TEXT NOT NULL DEFAULT '',
+        steam_wishlists_updated_at TEXT NOT NULL DEFAULT '',
         sort_order INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`
     )
     .run();
+  // Existing DBs created before later migrations still need these columns.
+  for (const sql of [
+    `ALTER TABLE games ADD COLUMN steam_wishlists TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE games ADD COLUMN steam_wishlists_updated_at TEXT NOT NULL DEFAULT ''`,
+  ]) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      // Column already exists.
+    }
+  }
+}
+
+function normalizeSteamWishlistDayMap(value) {
+  if (!value) return {};
+  let raw = value;
+  if (typeof raw === "string") {
+    const text = raw.trim();
+    if (!text) return {};
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return {};
+    }
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const dayMap = {};
+  for (const [date, net] of Object.entries(raw)) {
+    const day = String(date || "").trim();
+    if (!day) continue;
+    const n = Number(net);
+    if (!Number.isFinite(n)) continue;
+    dayMap[day] = n;
+  }
+  return dayMap;
+}
+
+async function ensureGameRowExistsForTitle(db, gameTitle) {
+  await ensureGamesTable(db);
+  const title = String(gameTitle || "").trim() || "Untitled";
+  const existing = await db
+    .prepare(
+      `SELECT id FROM games WHERE lower(trim(title)) = lower(trim(?)) LIMIT 1`
+    )
+    .bind(title)
+    .first();
+  if (existing?.id) return existing.id;
+
+  const maxOrder = await db
+    .prepare(`SELECT COALESCE(MAX(sort_order), -1) AS m FROM games`)
+    .first();
+  const id = crypto.randomUUID();
+  await db
+    .prepare(
+      `INSERT INTO games (id, title, key_art, press_kit, store_links, steam_wishlists, sort_order, updated_at)
+       VALUES (?, ?, '', '', '[]', '', ?, datetime('now'))`
+    )
+    .bind(id, title, Number(maxOrder?.m ?? -1) + 1)
+    .run();
+  return id;
+}
+
+async function loadSteamWishlistsForGame(db, gameTitle) {
+  await ensureGamesTable(db);
+  const title = String(gameTitle || "").trim() || "Untitled";
+  const row = await db
+    .prepare(
+      `SELECT steam_wishlists, steam_wishlists_updated_at
+       FROM games
+       WHERE lower(trim(title)) = lower(trim(?))
+       LIMIT 1`
+    )
+    .bind(title)
+    .first();
+  return {
+    dayMap: normalizeSteamWishlistDayMap(row?.steam_wishlists),
+    updatedAt: String(row?.steam_wishlists_updated_at || "").trim(),
+  };
+}
+
+async function saveSteamWishlistsForGame(db, gameTitle, dayMap) {
+  const title = String(gameTitle || "").trim() || "Untitled";
+  await ensureGameRowExistsForTitle(db, title);
+  const payload = JSON.stringify(normalizeSteamWishlistDayMap(dayMap));
+  await db
+    .prepare(
+      `UPDATE games
+       SET steam_wishlists = ?,
+           steam_wishlists_updated_at = datetime('now'),
+           updated_at = datetime('now')
+       WHERE lower(trim(title)) = lower(trim(?))`
+    )
+    .bind(payload, title)
+    .run();
+  await bumpDatasetRevision(db);
 }
 
 function parseStoreLinks(raw) {

@@ -1,0 +1,1 @@
+ALTER TABLE games ADD COLUMN steam_wishlists TEXT NOT NULL DEFAULT '';

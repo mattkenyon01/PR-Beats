@@ -85,22 +85,6 @@ body {
     linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-bottom) 100%);
 }
 
-.viewport-width-badge {
-  position: fixed;
-  top: 0.5rem;
-  left: 0.5rem;
-  z-index: 99999;
-  padding: 0.2rem 0.45rem;
-  border-radius: 0.35rem;
-  border: 1px solid var(--border, #3a4556);
-  background: rgba(12, 16, 24, 0.88);
-  color: #e8edf5;
-  font: 600 0.72rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  letter-spacing: 0.02em;
-  pointer-events: none;
-  user-select: none;
-}
-
 body.public-page {
   display: flex;
   flex-direction: column;
@@ -1917,6 +1901,25 @@ body.admin-page:has(.admin-app.is-grid-layout) {
 
 .wishlist-chart-controls .game-detail-section-title {
   margin: 0;
+}
+
+.wishlist-chart-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-left: auto;
+}
+
+.wishlist-chart-updated {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.wishlist-chart-updated[hidden] {
+  display: none !important;
 }
 
 .beat-charts-grid {
@@ -3889,7 +3892,7 @@ html[data-theme="dark"] .media-coverage-stat-icon:not(.is-youtube):not(.is-bilib
 .add-row-dialog-body {
   display: grid;
   gap: 0.85rem;
-  max-height: min(60vh, 32rem);
+  max-height: min(72vh, 40rem);
   overflow: auto;
   text-align: left;
 }
@@ -3900,6 +3903,56 @@ html[data-theme="dark"] .media-coverage-stat-icon:not(.is-youtube):not(.is-bilib
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.add-row-field-group {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.add-row-field-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.add-row-field-hint[hidden] {
+  display: none !important;
+}
+
+.add-row-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 0.75rem;
+}
+
+.add-row-fields-grid[hidden] {
+  display: none !important;
+}
+
+.add-row-currency-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.add-row-currency-wrap .currency-symbol {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.add-row-currency-wrap input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.add-row-dialog-body input[readonly] {
+  cursor: default;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .add-row-game-title-fields {

@@ -17,7 +17,6 @@
   <link rel="stylesheet" href="styles.css?v=share-mc-hide-1" />
 </head>
 <body class="public-page">
-  <div class="viewport-width-badge" id="viewport-width-badge" aria-hidden="true">0px</div>
   <div class="public-app" id="public-app">
     <div class="public-gate" id="public-gate" hidden>
       <img
@@ -159,14 +158,6 @@
     } from "./js/csv.js";
 
     initThemeToggle();
-
-    const viewportWidthBadgeEl = document.getElementById("viewport-width-badge");
-    function updateViewportWidthBadge() {
-      if (!viewportWidthBadgeEl) return;
-      viewportWidthBadgeEl.textContent = `${window.innerWidth}px`;
-    }
-    updateViewportWidthBadge();
-    window.addEventListener("resize", updateViewportWidthBadge);
 
     const statusEl = document.getElementById("status");
     const coverBannerEl = document.getElementById("cover-banner");

@@ -290,9 +290,9 @@ D:\PR-Beats\obj\Debug\net10.0\compressed\l1ywb95gko-{0}-qaxm8o3tvd-qaxm8o3tvd.gz
 D:\PR-Beats\obj\Debug\net10.0\compressed\qg4r8wbprc-{0}-bg3nm2qhhp-bg3nm2qhhp.gz
 D:\PR-Beats\obj\Debug\net10.0\compressed\c489owsfxf-{0}-5cvdy7mbfq-5cvdy7mbfq.gz
 C:\Users\paddy\PR beats web app\bin\Debug\net10.0\package-lock.json
-C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\1nvhdsc94v-{0}-3rn2bwjfwj-3rn2bwjfwj.gz
-C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\qg4r8wbprc-{0}-bg3nm2qhhp-bg3nm2qhhp.gz
 C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\f1cdiygatl-{0}-eu51smfbgx-eu51smfbgx.gz
+C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\qg4r8wbprc-{0}-302rd96ybg-302rd96ybg.gz
+C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\l1ywb95gko-{0}-m5wc1e5uph-m5wc1e5uph.gz
+C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\c489owsfxf-{0}-tul1wz626y-tul1wz626y.gz
+C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\1nvhdsc94v-{0}-e2bb45h5yc-e2bb45h5yc.gz
 C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\5tkpp81k6w-{0}-5g42nro97v-5g42nro97v.gz
-C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\l1ywb95gko-{0}-m6u4p08ogo-m6u4p08ogo.gz
-C:\Users\paddy\PR beats web app\obj\Debug\net10.0\compressed\c489owsfxf-{0}-axe7krk4t6-axe7krk4t6.gz

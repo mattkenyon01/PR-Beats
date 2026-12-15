@@ -93,6 +93,26 @@ export function saveMediaCoverage(token, gameTitle, mediaCoverage) {
   });
 }
 
+/** Load Steam wishlist day map for one game title. */
+export function loadSteamWishlists(token, gameTitle) {
+  const query = new URLSearchParams({
+    game: String(gameTitle || "").trim() || "Untitled",
+  });
+  return api(`/api/steam-wishlists?${query.toString()}`, { token });
+}
+
+/** Replace Steam wishlist day map for one game title. */
+export function saveSteamWishlists(token, gameTitle, dayMap) {
+  return api("/api/steam-wishlists", {
+    token,
+    method: "PUT",
+    body: {
+      gameTitle: String(gameTitle || "").trim() || "Untitled",
+      dayMap: dayMap && typeof dayMap === "object" ? dayMap : {},
+    },
+  });
+}
+
 export function loadPublicAnnouncements(search = "") {
   const query =
     typeof search === "string"
