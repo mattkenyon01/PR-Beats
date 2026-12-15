@@ -5149,10 +5149,110 @@ html[data-theme="dark"] .media-coverage-stat-icon:not(.is-youtube):not(.is-bilib
 .admin-app .col-spendPaidBoost,
 .admin-app .col-spendEventCosts,
 .admin-app .col-totalBeatCosts,
-.admin-app .col-impressions,
-.admin-app .col-performanceRating {
+.admin-app .col-impressions {
   width: 10rem;
   min-width: 10rem;
+}
+
+.admin-app .col-performanceRating {
+  width: 9.5rem;
+  min-width: 9.5rem;
+  text-align: center;
+}
+
+.performance-rating {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+}
+
+.performance-rating-star {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0.1rem;
+  margin: 0;
+  line-height: 0;
+  color: var(--text-muted, #8b93a7);
+  cursor: pointer;
+  border-radius: 0.3rem;
+}
+
+.performance-rating-star:hover,
+.performance-rating-star:focus-visible {
+  outline: none;
+  color: #f5c542;
+}
+
+.performance-star-stack {
+  position: relative;
+  display: block;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.performance-star-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  display: block;
+}
+
+.performance-star-icon.is-outline {
+  color: inherit;
+}
+
+.performance-star-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  overflow: hidden;
+  color: #f5c542;
+  pointer-events: none;
+}
+
+.performance-star-fill .performance-star-icon.is-solid {
+  fill: currentColor;
+  color: #f5c542;
+}
+
+.performance-rating-star.is-filled .performance-star-fill,
+.performance-rating-star.is-half .performance-star-fill {
+  width: 100%;
+}
+
+.performance-rating-star.is-half .performance-star-fill {
+  width: 50%;
+}
+
+.performance-rating-star.is-filled,
+.performance-rating-star.is-half {
+  color: #f5c542;
+}
+
+.performance-rating.is-readonly .performance-rating-star {
+  cursor: default;
+  pointer-events: none;
+}
+
+.performance-rating.is-readonly .performance-rating-star:disabled {
+  opacity: 1;
+}
+
+.add-row-performance-rating {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.td.performance-rating-col,
+.admin-app td.performance-rating-col,
+.admin-app th.col-performanceRating {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.admin-app td.performance-rating-col .performance-rating {
+  width: 100%;
 }
 
 .admin-app th .col-platform-icon {

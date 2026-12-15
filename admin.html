@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="images/SilverLiningIcon.png" />
   <link rel="apple-touch-icon" href="images/SilverLiningIcon.png" />
   <script src="js/theme-boot.js"></script>
-  <link rel="stylesheet" href="styles.css?v=wishlist-updated-1" />
+  <link rel="stylesheet" href="styles.css?v=perf-stars-4" />
 </head>
 <body class="admin-page">
   <p class="note" id="loading">Checking sign-in…</p>
@@ -575,10 +575,13 @@
           Impressions
           <input id="add-row-impressions" type="text" inputmode="numeric" autocomplete="off" />
         </label>
-        <label>
-          Performance rating
-          <input id="add-row-performance-rating" type="text" autocomplete="off" />
-        </label>
+        <div class="add-row-performance-rating">
+          <span class="add-row-field-label">Performance rating</span>
+          <p class="add-row-field-hint">
+            Auto-set from wishlist rate change after the beat (needs Steam CSV).
+          </p>
+          <div id="add-row-performance-rating"></div>
+        </div>
         <label>
           Highlights
           <textarea id="add-row-highlights" rows="3"></textarea>
@@ -974,9 +977,10 @@ const mediaCoverageViewportHScroll = document.getElementById(
     ];
     const addRowTotalBeatCosts = document.getElementById("add-row-total-beat-costs");
     const addRowImpressions = document.getElementById("add-row-impressions");
-    const addRowPerformanceRating = document.getElementById(
+    const addRowPerformanceRatingHost = document.getElementById(
       "add-row-performance-rating"
     );
+    let addRowPerformanceRatingValue = "";
     const addRowHighlights = document.getElementById("add-row-highlights");
     let addRowCoverageCsvRows = [];
     let addRowCoverageCsvFileName = "";
@@ -1748,6 +1752,19 @@ const mediaCoverageViewportHScroll = document.getElementById(
       return String(addRowGameTitleLocked || activeGameTitle || "").trim();
     }
 
+    function mountAddRowPerformanceRating(value = "") {
+      // New beats can't be rated until Steam wishlist rate change exists.
+      addRowPerformanceRatingValue = "";
+      if (!addRowPerformanceRatingHost) return;
+      addRowPerformanceRatingHost.replaceChildren(
+        createPerformanceRatingControl(value, {
+          readOnly: true,
+          ariaLabel: "Performance rating",
+          title: "Filled automatically from wishlist rate change once Steam data exists",
+        })
+      );
+    }
+
     function openAddRowDialog(preferredGameTitle = "") {
       showAddRowError("");
       addRowForm.reset();
@@ -1763,6 +1780,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
           : "Add announcement";
       }
       renderAddRowPlatformOptions();
+      mountAddRowPerformanceRating("");
       setAddRowDialogScrollLock(true);
       if (typeof addRowDialog.showModal === "function") {
         addRowDialog.showModal();
@@ -1865,7 +1883,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
           impressions: formatCoverageStat(
             addRowImpressions?.value.trim() || ""
           ),
-          performanceRating: addRowPerformanceRating?.value.trim() || "",
+          performanceRating: addRowPerformanceRatingValue || "",
           highlights: addRowHighlights.value.trim(),
           gameImage,
         };
@@ -7277,6 +7295,21 @@ const mediaCoverageViewportHScroll = document.getElementById(
           td.appendChild(
             createPressReleasePdfCell(row, getRowIndex, refreshStatus)
           );
+        } else if (column.key === "performanceRating") {
+          td.classList.add("performance-rating-col");
+          const computed = computedPerformanceRatingForRow(row);
+          // Keep the in-memory value aligned for summary cards; persist via sync helper.
+          row.performanceRating = computed.value;
+          if (currentTable?.rows[rowIndex]) {
+            currentTable.rows[rowIndex].performanceRating = computed.value;
+          }
+          td.appendChild(
+            createPerformanceRatingControl(computed.value, {
+              readOnly: true,
+              ariaLabel: `${column.label}, row ${rowIndex + 1}`,
+              title: computed.title,
+            })
+          );
         } else {
           const input = document.createElement(
             column.key === "highlights" ? "textarea" : "input"
@@ -7925,6 +7958,10 @@ const mediaCoverageViewportHScroll = document.getElementById(
           // Store this CSV against the game being viewed (matching name, else the first game).
           const match = names.find((n) => n === activeGameTitle) || names[0];
           await persistSteamWishlistsForTitle(activeGameTitle, games[match]);
+          syncPerformanceRatingsFromWishlistRates({
+            gameTitle: activeGameTitle,
+            persist: true,
+          });
           showSuccess(`Saved Steam wishlists for ${activeGameTitle}.`);
           draw();
         } catch (err) {
@@ -7941,6 +7978,10 @@ const mediaCoverageViewportHScroll = document.getElementById(
         draw();
         // Refresh other analytics charts that depend on the Steam CSV.
         beatWindowListeners.forEach((fn) => fn());
+        syncPerformanceRatingsFromWishlistRates({
+          gameTitle: activeGameTitle,
+          persist: true,
+        });
       });
       return section;
     }
@@ -8362,6 +8403,10 @@ const mediaCoverageViewportHScroll = document.getElementById(
             beatWindowDays = option.days;
             draw();
             beatWindowListeners.forEach((fn) => fn());
+            syncPerformanceRatingsFromWishlistRates({
+              gameTitle: activeGameTitle,
+              persist: true,
+            });
           });
           windowBar.appendChild(btn);
         });
@@ -8772,6 +8817,232 @@ const mediaCoverageViewportHScroll = document.getElementById(
       if (!numberMatch) return null;
       const n = Number(numberMatch[0]);
       return Number.isFinite(n) ? n : null;
+    }
+
+    function normalizePerformanceStars(value) {
+      const n = parsePerformanceRating(value);
+      if (n == null) return 0;
+      // Allow half-stars: 0, 0.5, 1, …, 5.
+      return Math.max(0, Math.min(5, Math.round(n * 2) / 2));
+    }
+
+    // Wishlist rate-change % → stars (full: 50/100/200/500/1000, halves in between).
+    const PERFORMANCE_RATE_STAR_THRESHOLDS = [
+      { minPct: 25, stars: 0.5 },
+      { minPct: 50, stars: 1 },
+      { minPct: 75, stars: 1.5 },
+      { minPct: 100, stars: 2 },
+      { minPct: 150, stars: 2.5 },
+      { minPct: 200, stars: 3 },
+      { minPct: 350, stars: 3.5 },
+      { minPct: 500, stars: 4 },
+      { minPct: 750, stars: 4.5 },
+      { minPct: 1000, stars: 5 },
+    ];
+
+    function performanceStarsFromRateChangePct(pct) {
+      if (pct == null || !Number.isFinite(pct)) return 0;
+      let stars = 0;
+      PERFORMANCE_RATE_STAR_THRESHOLDS.forEach((tier) => {
+        if (pct >= tier.minPct) stars = tier.stars;
+      });
+      return stars;
+    }
+
+    function formatPerformanceStarsLabel(stars) {
+      const n = normalizePerformanceStars(stars);
+      if (!n) return "0 stars";
+      return `${n} star${n === 1 ? "" : "s"}`;
+    }
+
+    function steamDayMapForGame(gameTitle) {
+      const key = String(gameTitle || "").trim() || "Untitled";
+      if (steamWishlistByGame.has(key)) {
+        return steamWishlistByGame.get(key) || {};
+      }
+      return localSteamWishlistEntry(key).dayMap;
+    }
+
+    function steamCumulativeSeriesForGame(gameTitle) {
+      return cumulativeWishlistSeries(steamDayMapForGame(gameTitle))
+        .map((p) => ({ ...p, ts: dateSortValue(p.date) }))
+        .filter((p) => p.ts != null);
+    }
+
+    function beatWishlistRateChangePct(
+      ts,
+      points,
+      windowDays = beatWindowDays
+    ) {
+      if (ts == null || !points?.length) return null;
+      const dayMs = 86400000;
+      const at = wishlistTotalAt(points, ts);
+      const beforeGain = Math.max(
+        0,
+        at - wishlistTotalAt(points, ts - windowDays * dayMs)
+      );
+      const afterGain = Math.max(
+        0,
+        wishlistTotalAt(points, ts + windowDays * dayMs) - at
+      );
+      if (beforeGain <= 0) return null;
+      return ((afterGain - beforeGain) / beforeGain) * 100;
+    }
+
+    function computedPerformanceRatingForRow(
+      row,
+      points = null,
+      windowDays = beatWindowDays
+    ) {
+      const gameTitle = (row?.gameTitle || "").trim() || "Untitled";
+      const series = points || steamCumulativeSeriesForGame(gameTitle);
+      const ts = dateSortValue(row?.date);
+      const pct = beatWishlistRateChangePct(ts, series, windowDays);
+      const stars = performanceStarsFromRateChangePct(pct);
+      return {
+        stars,
+        pct,
+        value: stars ? String(stars) : "",
+        title:
+          pct == null
+            ? "Needs Steam wishlist CSV and prior wishlists in the window before this beat"
+            : `Wishlist rate ${pct > 0 ? "+" : ""}${pct.toFixed(0)}% → ${formatPerformanceStarsLabel(stars)}`,
+      };
+    }
+
+    function syncPerformanceRatingsFromWishlistRates({
+      gameTitle = activeGameTitle,
+      persist = true,
+    } = {}) {
+      if (!currentTable?.rows?.length) return 0;
+      const key = String(gameTitle || "").trim();
+      if (!key) return 0;
+      const points = steamCumulativeSeriesForGame(key);
+      if (!points.length) return 0;
+      let changed = 0;
+      currentTable.rows.forEach((row) => {
+        const title = (row.gameTitle || "").trim() || "Untitled";
+        if (title !== key) return;
+        const computed = computedPerformanceRatingForRow(row, points);
+        if (String(row.performanceRating || "") === computed.value) return;
+        row.performanceRating = computed.value;
+        changed += 1;
+        if (persist) scheduleSave(row);
+      });
+      if (changed) {
+        // Refresh visible star cells without a full table rebuild when possible.
+        gameSections
+          ?.querySelectorAll(
+            "tr.data-row .performance-rating input[data-column='performanceRating']"
+          )
+          .forEach((input) => {
+            const tr = input.closest("tr.data-row");
+            if (!tr) return;
+            const index = Number(tr.dataset.rowIndex);
+            const row =
+              Number.isFinite(index) && currentTable?.rows?.[index]
+                ? currentTable.rows[index]
+                : null;
+            if (!row) return;
+            const title = (row.gameTitle || "").trim() || "Untitled";
+            if (title !== key) return;
+            const computed = computedPerformanceRatingForRow(row, points);
+            const host = input.closest(".performance-rating");
+            if (!host?.parentElement) return;
+            host.parentElement.replaceChildren(
+              createPerformanceRatingControl(computed.value, {
+                readOnly: true,
+                ariaLabel: "Performance rating",
+                title: computed.title,
+              })
+            );
+          });
+        requestAnimationFrame(() => refreshGameCampaignSummary());
+      }
+      return changed;
+    }
+
+    const PERFORMANCE_STAR_PATH =
+      "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z";
+
+    function performanceStarSvgMarkup(extraClass = "") {
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star performance-star-icon ${extraClass}" aria-hidden="true"><path d="${PERFORMANCE_STAR_PATH}"/></svg>`;
+    }
+
+    function createPerformanceRatingControl(
+      initialValue = "",
+      {
+        onChange,
+        ariaLabel = "Performance rating",
+        readOnly = false,
+        title = "",
+      } = {}
+    ) {
+      const wrap = document.createElement("div");
+      wrap.className = "performance-rating";
+      if (readOnly) wrap.classList.add("is-readonly");
+      wrap.setAttribute("role", "img");
+      wrap.setAttribute("aria-label", ariaLabel);
+      if (title) wrap.title = title;
+
+      const hidden = document.createElement("input");
+      hidden.type = "hidden";
+      hidden.dataset.column = "performanceRating";
+
+      let current = normalizePerformanceStars(initialValue);
+      const buttons = [];
+
+      const paint = (hover = 0) => {
+        const shown = hover || current;
+        buttons.forEach((btn, index) => {
+          const rank = index + 1;
+          const filled = shown >= rank;
+          const half = !filled && shown >= rank - 0.5;
+          btn.classList.toggle("is-filled", filled);
+          btn.classList.toggle("is-half", half);
+          btn.setAttribute(
+            "aria-checked",
+            String(filled || (half && current === rank - 0.5))
+          );
+        });
+        hidden.value = current ? String(current) : "";
+        wrap.setAttribute(
+          "aria-label",
+          `${ariaLabel}: ${formatPerformanceStarsLabel(current)}`
+        );
+      };
+
+      for (let rank = 1; rank <= 5; rank += 1) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "performance-rating-star";
+        btn.setAttribute("role", "radio");
+        btn.setAttribute(
+          "aria-label",
+          formatPerformanceStarsLabel(rank)
+        );
+        btn.disabled = readOnly;
+        btn.tabIndex = readOnly ? -1 : 0;
+        btn.innerHTML = `<span class="performance-star-stack">${performanceStarSvgMarkup("is-outline")}<span class="performance-star-fill">${performanceStarSvgMarkup("is-solid")}</span></span>`;
+        if (!readOnly) {
+          btn.addEventListener("click", () => {
+            current = current === rank ? 0 : rank;
+            paint();
+            onChange?.(hidden.value);
+          });
+          btn.addEventListener("mouseenter", () => paint(rank));
+          btn.addEventListener("focus", () => paint(rank));
+          btn.addEventListener("mouseleave", () => paint());
+          btn.addEventListener("blur", () => paint());
+        }
+        buttons.push(btn);
+        wrap.appendChild(btn);
+      }
+
+      wrap.appendChild(hidden);
+      paint();
+      if (!readOnly) wrap.addEventListener("mouseleave", () => paint());
+      return wrap;
     }
 
     function performanceRatingValue(row, rowIndex) {
