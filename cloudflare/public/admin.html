@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="images/SilverLiningIcon.png" />
   <link rel="apple-touch-icon" href="images/SilverLiningIcon.png" />
   <script src="js/theme-boot.js"></script>
-  <link rel="stylesheet" href="styles.css?v=wishlists-headers-1" />
+  <link rel="stylesheet" href="styles.css?v=wishlists-platform-toggles-3" />
 </head>
 <body class="admin-page">
   <p class="note" id="loading">Checking sign-in…</p>
@@ -8153,6 +8153,45 @@ const mediaCoverageViewportHScroll = document.getElementById(
 
     const WISHLIST_LOOKBACK_YEARS = 2;
     const WISHLIST_RENDER_CHUNK = 90;
+    const WISHLIST_PLATFORM_VIS_KEY = "prbeats-wishlist-platform-visibility";
+
+    function defaultWishlistPlatformVisibility() {
+      return Object.fromEntries(
+        PLATFORM_OPTIONS.map((option) => [option.id, true])
+      );
+    }
+
+    function loadWishlistPlatformVisibility() {
+      const base = defaultWishlistPlatformVisibility();
+      try {
+        const raw = JSON.parse(
+          localStorage.getItem(WISHLIST_PLATFORM_VIS_KEY) || "{}"
+        );
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
+        PLATFORM_OPTIONS.forEach((option) => {
+          if (typeof raw[option.id] === "boolean") {
+            base[option.id] = raw[option.id];
+          }
+        });
+      } catch {
+        // Ignore storage failures.
+      }
+      if (!PLATFORM_OPTIONS.some((option) => base[option.id])) {
+        return defaultWishlistPlatformVisibility();
+      }
+      return base;
+    }
+
+    function saveWishlistPlatformVisibility(visibility) {
+      try {
+        localStorage.setItem(
+          WISHLIST_PLATFORM_VIS_KEY,
+          JSON.stringify(visibility)
+        );
+      } catch {
+        // Ignore quota / private mode failures.
+      }
+    }
 
     function wishlistDateKeyFromDate(date) {
       const y = date.getFullYear();
@@ -8214,6 +8253,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       section.className = "game-platform-wishlists";
 
       const rows = buildWishlistCalendarRows(platformWishlistsForActiveGame());
+      const visibility = loadWishlistPlatformVisibility();
 
       let saveTimer = 0;
       const persist = async () => {
@@ -8260,6 +8300,74 @@ const mediaCoverageViewportHScroll = document.getElementById(
         "table-wrap grid-table-wrap game-platform-wishlists-table-wrap";
       const tableEl = document.createElement("table");
       tableEl.className = "grid-table game-platform-wishlists-grid";
+
+      let applyColumnVisibility = () => {};
+
+      const filters = document.createElement("div");
+      filters.className = "platform-wishlist-filters";
+
+      const filtersPanel = document.createElement("div");
+      filtersPanel.className = "platform-wishlist-filters-panel";
+      filtersPanel.setAttribute("role", "group");
+      filtersPanel.setAttribute("aria-label", "Visible platforms");
+
+      const filtersTitle = document.createElement("p");
+      filtersTitle.className = "platform-wishlist-filters-title";
+      filtersTitle.textContent = "Platforms";
+
+      const filtersList = document.createElement("div");
+      filtersList.className = "platform-wishlist-filters-list";
+
+      PLATFORM_OPTIONS.forEach((option) => {
+        const item = document.createElement("label");
+        item.className = "platform-wishlist-filter";
+        item.title = `Show ${option.label}`;
+
+        const lead = document.createElement("span");
+        lead.className = "platform-wishlist-filter-lead";
+
+        const icon = document.createElement("img");
+        icon.className = "platform-icon";
+        icon.src = option.icon;
+        icon.alt = "";
+
+        const name = document.createElement("span");
+        name.className = "platform-wishlist-filter-label";
+        name.textContent = option.label;
+
+        lead.appendChild(icon);
+        lead.appendChild(name);
+
+        const toggle = document.createElement("input");
+        toggle.type = "checkbox";
+        toggle.className = "platform-wishlist-filter-toggle";
+        toggle.checked = Boolean(visibility[option.id]);
+        toggle.setAttribute("aria-label", `Show ${option.label} column`);
+        toggle.addEventListener("change", () => {
+          const next = Boolean(toggle.checked);
+          const enabledCount = PLATFORM_OPTIONS.filter((item) =>
+            item.id === option.id ? next : visibility[item.id]
+          ).length;
+          if (!next && enabledCount === 0) {
+            toggle.checked = true;
+            return;
+          }
+          visibility[option.id] = next;
+          item.classList.toggle("is-off", !next);
+          saveWishlistPlatformVisibility(visibility);
+          applyColumnVisibility();
+        });
+
+        item.classList.toggle("is-off", !visibility[option.id]);
+        item.appendChild(lead);
+        item.appendChild(toggle);
+        filtersList.appendChild(item);
+      });
+
+      filtersPanel.appendChild(filtersTitle);
+      filtersPanel.appendChild(filtersList);
+      filters.appendChild(filtersPanel);
+      section.appendChild(filters);
 
       const thead = document.createElement("thead");
       const headRow = document.createElement("tr");
@@ -8349,9 +8457,27 @@ const mediaCoverageViewportHScroll = document.getElementById(
       const syncRowTotal = (tr, row) => {
         const totalCell = tr.querySelector(".platform-wishlist-row-total");
         if (!totalCell) return;
-        const sum = sumGamePlatformWishlistRow(row);
+        let sum = 0;
+        PLATFORM_OPTIONS.forEach((option) => {
+          if (!visibility[option.id]) return;
+          sum += parseWishlistNumber(row?.[option.id]);
+        });
         totalCell.textContent =
           sum === 0 ? "—" : formatCoverageStat(String(sum));
+      };
+
+      applyColumnVisibility = () => {
+        PLATFORM_OPTIONS.forEach((option) => {
+          tableEl.classList.toggle(
+            `is-hide-${option.id}`,
+            !visibility[option.id]
+          );
+        });
+        tbody.querySelectorAll("tr.platform-wishlist-data-row").forEach((tr) => {
+          const dateKey = tr.dataset.dateKey || "";
+          const row = rows.find((entry) => entry.date === dateKey);
+          if (row) syncRowTotal(tr, row);
+        });
       };
 
       const buildDataRow = (row) => {
@@ -8477,6 +8603,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       tableEl.appendChild(tbody);
       wrap.appendChild(tableEl);
       section.appendChild(wrap);
+      applyColumnVisibility();
 
       void ensureSteamWishlistsForTitle(activeGameTitle).then(() => {
         if (!section.isConnected) return;

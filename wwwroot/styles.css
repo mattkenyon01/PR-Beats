@@ -1622,6 +1622,160 @@ html:has(.admin-app.is-grid-layout) {
   background: transparent;
 }
 
+.platform-wishlist-filters {
+  display: flex;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0.75rem 0.85rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface, var(--panel));
+  box-sizing: border-box;
+}
+
+.platform-wishlist-filters-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.7rem 0.8rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--panel-elevated, var(--surface-2));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  box-sizing: border-box;
+}
+
+.platform-wishlist-filters-title {
+  margin: 0;
+  padding: 0 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.platform-wishlist-filters-list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.platform-wishlist-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface, var(--panel));
+  cursor: pointer;
+  user-select: none;
+  color: var(--text);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    opacity 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.platform-wishlist-filter:hover {
+  border-color: var(--border-strong, var(--text-muted));
+  background: var(--panel-hover, var(--surface-2));
+}
+
+.platform-wishlist-filter:not(.is-off) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #6ea8fe) 22%, transparent);
+}
+
+.platform-wishlist-filter.is-off {
+  opacity: 0.58;
+}
+
+.platform-wishlist-filter-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.platform-wishlist-filter .platform-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.platform-wishlist-filter-label {
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.platform-wishlist-filter-toggle {
+  position: relative;
+  width: 2.05rem;
+  height: 1.15rem;
+  margin: 0;
+  flex: 0 0 auto;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 35%, transparent);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.platform-wishlist-filter-toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.15rem - 4px);
+  height: calc(1.15rem - 4px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease;
+}
+
+.platform-wishlist-filter-toggle:checked {
+  background: var(--accent, #6ea8fe);
+  border-color: color-mix(in srgb, var(--accent, #6ea8fe) 70%, #000);
+}
+
+.platform-wishlist-filter-toggle:checked::after {
+  transform: translateX(0.9rem);
+}
+
+.platform-wishlist-filter-toggle:focus-visible {
+  outline: 2px solid var(--accent, #6ea8fe);
+  outline-offset: 2px;
+}
+
+.game-platform-wishlists-grid.is-hide-steam .col-wishlist-steam,
+.game-platform-wishlists-grid.is-hide-steam .col-wishlist-steam-head,
+.game-platform-wishlists-grid.is-hide-switch2 .col-wishlist-switch2,
+.game-platform-wishlists-grid.is-hide-switch .col-wishlist-switch,
+.game-platform-wishlists-grid.is-hide-xbox .col-wishlist-xbox,
+.game-platform-wishlists-grid.is-hide-ps5 .col-wishlist-ps5,
+.game-platform-wishlists-grid.is-hide-ps4 .col-wishlist-ps4 {
+  display: none !important;
+}
+
 .admin-app.is-wishlists-tab .game-sections.is-grid-view.is-wishlists-tab .game-platform-wishlists-table-wrap {
   flex: 1 1 auto !important;
   align-self: stretch;
