@@ -3046,6 +3046,7 @@ async function ensureGamesTable(db) {
         store_links TEXT NOT NULL DEFAULT '[]',
         steam_wishlists TEXT NOT NULL DEFAULT '',
         steam_wishlists_updated_at TEXT NOT NULL DEFAULT '',
+        archived INTEGER NOT NULL DEFAULT 0,
         sort_order INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`
@@ -3055,6 +3056,7 @@ async function ensureGamesTable(db) {
   for (const sql of [
     `ALTER TABLE games ADD COLUMN steam_wishlists TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE games ADD COLUMN steam_wishlists_updated_at TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE games ADD COLUMN archived INTEGER NOT NULL DEFAULT 0`,
   ]) {
     try {
       await db.prepare(sql).run();
@@ -3209,6 +3211,7 @@ function gameFromDb(record, announcementCount = 0) {
     keyArt: record.key_art ?? "",
     pressKit: record.press_kit ?? "",
     storeLinks: parseStoreLinks(record.store_links),
+    archived: Boolean(Number(record.archived) || 0),
     sortOrder: Number(record.sort_order) || 0,
     announcementCount: Number(announcementCount) || 0,
   };
@@ -3383,14 +3386,23 @@ async function updateGame(db, gameId, body) {
     body?.storeLinks !== undefined
       ? serializeStoreLinks(body.storeLinks)
       : String(existing.store_links || "[]");
+  const archived =
+    body?.archived !== undefined
+      ? body.archived === true ||
+        body.archived === 1 ||
+        body.archived === "1" ||
+        String(body.archived).toLowerCase() === "true"
+        ? 1
+        : 0
+      : Number(existing.archived) || 0;
 
   await db
     .prepare(
       `UPDATE games
-       SET title = ?, key_art = ?, press_kit = ?, store_links = ?, updated_at = datetime('now')
+       SET title = ?, key_art = ?, press_kit = ?, store_links = ?, archived = ?, updated_at = datetime('now')
        WHERE id = ?`
     )
-    .bind(nextTitle, keyArt, pressKit, storeLinks, gameId)
+    .bind(nextTitle, keyArt, pressKit, storeLinks, archived, gameId)
     .run();
 
   if (previousTitle && nextTitle !== previousTitle) {

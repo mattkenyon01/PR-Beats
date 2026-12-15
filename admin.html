@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="images/SilverLiningIcon.png" />
   <link rel="apple-touch-icon" href="images/SilverLiningIcon.png" />
   <script src="js/theme-boot.js"></script>
-  <link rel="stylesheet" href="styles.css?v=perf-stars-4" />
+  <link rel="stylesheet" href="styles.css?v=catalog-sections-3" />
 </head>
 <body class="admin-page">
   <p class="note" id="loading">Checking sign-in…</p>
@@ -143,6 +143,26 @@
           </button>
         </div>
       </header>
+      <nav class="catalog-section-nav" id="catalog-section-nav" hidden aria-label="Catalog sections">
+        <button
+          type="button"
+          class="catalog-section-tab is-active"
+          id="catalog-section-games"
+          data-catalog-section="games"
+          aria-pressed="true"
+        >
+          Games
+        </button>
+        <button
+          type="button"
+          class="catalog-section-tab"
+          id="catalog-section-archived"
+          data-catalog-section="archived"
+          aria-pressed="false"
+        >
+          Archived
+        </button>
+      </nav>
       <div class="game-search-bar" id="game-search-bar" hidden>
         <div class="game-search" id="game-search">
           <label class="visually-hidden" for="game-search-input">Search games</label>
@@ -418,6 +438,12 @@
   <div class="row-context-menu" id="row-context-menu" hidden>
     <button type="button" class="row-context-menu-item is-danger" id="row-context-delete">
       Delete row
+    </button>
+  </div>
+
+  <div class="row-context-menu" id="game-card-context-menu" hidden>
+    <button type="button" class="row-context-menu-item" id="game-card-context-archive">
+      Archive
     </button>
   </div>
 
@@ -1009,9 +1035,17 @@ const mediaCoverageViewportHScroll = document.getElementById(
     const viewModeSelect = document.getElementById("view-mode");
     const shareBtn = document.getElementById("share-btn");
     const catalogViewToggle = document.getElementById("catalog-view-toggle");
+    const catalogSectionNav = document.getElementById("catalog-section-nav");
+    const catalogSectionGames = document.getElementById("catalog-section-games");
+    const catalogSectionArchived = document.getElementById(
+      "catalog-section-archived"
+    );
     const CATALOG_VIEW_KEY = "prbeats-admin-catalog-view";
+    const CATALOG_ARCHIVED_KEY = "prbeats-admin-catalog-archived";
     let catalogViewMode =
       sessionStorage.getItem(CATALOG_VIEW_KEY) === "table" ? "table" : "games";
+    let catalogShowArchived =
+      sessionStorage.getItem(CATALOG_ARCHIVED_KEY) === "1";
     const shareDialog = document.getElementById("share-dialog");
     const shareDialogClose = document.getElementById("share-dialog-close");
     const shareGamesList = document.getElementById("share-games-list");
@@ -1127,6 +1161,11 @@ const mediaCoverageViewportHScroll = document.getElementById(
     let compressKeyArtState = null;
     const rowContextMenu = document.getElementById("row-context-menu");
     const rowContextDelete = document.getElementById("row-context-delete");
+    const gameCardContextMenu = document.getElementById("game-card-context-menu");
+    const gameCardContextArchive = document.getElementById(
+      "game-card-context-archive"
+    );
+    let contextGameTitle = null;
 
     let hasTable = false;
     let currentTable = null;
@@ -2290,6 +2329,8 @@ const mediaCoverageViewportHScroll = document.getElementById(
       add: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`,
       upload: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>`,
       remove: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`,
+      archive: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>`,
+      unarchive: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M12 12v5"/><path d="m9 15 3-3 3 3"/></svg>`,
       delete: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>`,
     };
 
@@ -2364,11 +2405,29 @@ const mediaCoverageViewportHScroll = document.getElementById(
         GAME_SETTINGS_ICONS.remove
       );
       clearItem.hidden = true;
+      const archiveItem = createGameSettingsMenuItem(
+        "Archive",
+        GAME_SETTINGS_ICONS.archive
+      );
       const deleteItem = createGameSettingsMenuItem(
         "Delete game",
         GAME_SETTINGS_ICONS.delete,
         { danger: true }
       );
+
+      function syncArchiveMenuItem() {
+        const archived = Boolean(findGameByTitle(gameTitle)?.archived);
+        setGameSettingsMenuLabel(
+          archiveItem,
+          archived ? "Unarchive" : "Archive"
+        );
+        const icon = archiveItem.querySelector(".game-settings-menu-icon");
+        if (icon) {
+          icon.innerHTML = archived
+            ? GAME_SETTINGS_ICONS.unarchive
+            : GAME_SETTINGS_ICONS.archive;
+        }
+      }
 
       function refreshPreview(url) {
         const src = absoluteApiUrl((url || "").trim());
@@ -2397,6 +2456,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
         closeRowContextMenu();
         closeGameSettingsMenu();
         if (!willOpen) return;
+        syncArchiveMenuItem();
         menu.hidden = false;
         settingsBtn.setAttribute("aria-expanded", "true");
         openGameSettingsMenu = menu;
@@ -2429,6 +2489,13 @@ const mediaCoverageViewportHScroll = document.getElementById(
         } finally {
           clearItem.disabled = false;
         }
+      });
+
+      archiveItem.addEventListener("click", (event) => {
+        event.stopPropagation();
+        closeGameSettingsMenu();
+        const archived = Boolean(findGameByTitle(gameTitle)?.archived);
+        void setGameArchived(gameTitle, !archived);
       });
 
       deleteItem.addEventListener("click", (event) => {
@@ -2465,6 +2532,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       menu.appendChild(addItem);
       menu.appendChild(uploadItem);
       menu.appendChild(clearItem);
+      menu.appendChild(archiveItem);
       menu.appendChild(deleteItem);
       settingsWrap.appendChild(settingsBtn);
       settingsWrap.appendChild(menu);
@@ -3219,6 +3287,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
             keyArt: String(game?.keyArt || game?.gameImage || "").trim(),
             pressKit: String(game?.pressKit || "").trim(),
             storeLinks: Array.isArray(game?.storeLinks) ? game.storeLinks : [],
+            archived: Boolean(game?.archived),
             sortOrder: Number(game?.sortOrder) || 0,
             announcementCount: Number(game?.announcementCount) || 0,
           }))
@@ -3236,6 +3305,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
             keyArt: String(row?.gameImage || "").trim(),
             pressKit: "",
             storeLinks: [],
+            archived: false,
             sortOrder: byTitle.size,
             announcementCount: 0,
           });
@@ -6188,32 +6258,67 @@ const mediaCoverageViewportHScroll = document.getElementById(
     }
 
     function syncCatalogViewToggle() {
-      if (!catalogViewToggle) return;
       const show =
         settingsView.hidden &&
         hasTable &&
         !activeGameTitle &&
         !coverageLinksPageOpen;
-      catalogViewToggle.hidden = !show;
-      if (!show) return;
-      const isTable = catalogViewMode === "table";
-      catalogViewToggle.setAttribute("aria-pressed", isTable ? "true" : "false");
-      catalogViewToggle.setAttribute(
-        "aria-label",
-        isTable ? "Games view" : "Table view"
-      );
-      catalogViewToggle.title = isTable ? "Games view" : "Table view";
-      catalogViewToggle.classList.toggle("is-active", isTable);
-      catalogViewToggle.innerHTML = isTable
-        ? `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square" aria-hidden="true">
+      if (catalogViewToggle) {
+        catalogViewToggle.hidden = !show;
+        if (show) {
+          const isTable = catalogViewMode === "table";
+          catalogViewToggle.setAttribute(
+            "aria-pressed",
+            isTable ? "true" : "false"
+          );
+          catalogViewToggle.setAttribute(
+            "aria-label",
+            isTable ? "Games view" : "Table view"
+          );
+          catalogViewToggle.title = isTable ? "Games view" : "Table view";
+          catalogViewToggle.classList.toggle("is-active", isTable);
+          catalogViewToggle.innerHTML = isTable
+            ? `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square" aria-hidden="true">
             <rect width="18" height="18" x="3" y="3" rx="2"/>
           </svg>`
-        : `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-table" aria-hidden="true">
+            : `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-table" aria-hidden="true">
             <path d="M12 3v18"/>
             <rect width="18" height="18" x="3" y="3" rx="2"/>
             <path d="M3 9h18"/>
             <path d="M3 15h18"/>
           </svg>`;
+        }
+      }
+      syncCatalogSectionNav(show);
+    }
+
+    function syncCatalogSectionNav(showCatalogControls) {
+      if (!catalogSectionNav) return;
+      const show =
+        typeof showCatalogControls === "boolean"
+          ? showCatalogControls
+          : settingsView.hidden &&
+            hasTable &&
+            !activeGameTitle &&
+            !coverageLinksPageOpen;
+      catalogSectionNav.hidden = !show;
+      if (!show) return;
+      const onArchived = catalogShowArchived;
+      catalogSectionGames?.classList.toggle("is-active", !onArchived);
+      catalogSectionArchived?.classList.toggle("is-active", onArchived);
+      catalogSectionGames?.setAttribute(
+        "aria-pressed",
+        onArchived ? "false" : "true"
+      );
+      catalogSectionArchived?.setAttribute(
+        "aria-pressed",
+        onArchived ? "true" : "false"
+      );
+      if (gameSearchInput) {
+        gameSearchInput.placeholder = onArchived
+          ? "Search archived games…"
+          : "Search games…";
+      }
     }
 
     function setCatalogViewMode(mode, { render = true } = {}) {
@@ -6224,6 +6329,22 @@ const mediaCoverageViewportHScroll = document.getElementById(
         // Ignore storage failures.
       }
       syncCatalogViewToggle();
+      if (render && currentTable && !activeGameTitle) {
+        renderTable(currentTable, currentFileName);
+      }
+    }
+
+    function setCatalogShowArchived(show, { render = true } = {}) {
+      catalogShowArchived = Boolean(show);
+      try {
+        sessionStorage.setItem(
+          CATALOG_ARCHIVED_KEY,
+          catalogShowArchived ? "1" : "0"
+        );
+      } catch {
+        // Ignore storage failures.
+      }
+      syncCatalogSectionNav();
       if (render && currentTable && !activeGameTitle) {
         renderTable(currentTable, currentFileName);
       }
@@ -6301,6 +6422,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       if (exportBtn) exportBtn.hidden = true;
       viewModeControl.hidden = true;
       if (catalogViewToggle) catalogViewToggle.hidden = true;
+      if (catalogSectionNav) catalogSectionNav.hidden = true;
       csvInput.value = "";
       gameSearchInput.value = "";
       monthFilter.innerHTML = '<option value="">All months</option>';
@@ -6570,6 +6692,11 @@ const mediaCoverageViewportHScroll = document.getElementById(
       return currentTable.rows
         .map((row, rowIndex) => ({ row, rowIndex }))
         .filter(({ row }) => {
+          if (!activeGameTitle) {
+            const gameTitle = (row.gameTitle || "").trim() || "Untitled";
+            const archived = Boolean(findGameByTitle(gameTitle)?.archived);
+            if (archived !== catalogShowArchived) return false;
+          }
           if (month && row.month !== month) return false;
           if (!query) return true;
           const title = (row.gameTitle || "").trim().toLowerCase();
@@ -6925,21 +7052,21 @@ const mediaCoverageViewportHScroll = document.getElementById(
         .forEach((row) => row.classList.remove("is-context-target"));
     }
 
-    function openRowContextMenu(event, rowIndex) {
-      event.preventDefault();
-      closePlatformMenu();
-      contextRowIndex = rowIndex;
-
+    function closeGameCardContextMenu() {
+      contextGameTitle = null;
+      if (!gameCardContextMenu) return;
+      gameCardContextMenu.hidden = true;
+      gameCardContextMenu.classList.remove("is-open");
       document
-        .querySelectorAll("tr.is-context-target")
-        .forEach((row) => row.classList.remove("is-context-target"));
-      event.currentTarget.classList.add("is-context-target");
+        .querySelectorAll(".game-card.is-context-target")
+        .forEach((card) => card.classList.remove("is-context-target"));
+    }
 
-      rowContextMenu.hidden = false;
-      rowContextMenu.classList.add("is-open");
-
-      const menuWidth = rowContextMenu.offsetWidth || 160;
-      const menuHeight = rowContextMenu.offsetHeight || 40;
+    function placeFixedContextMenu(menu, event) {
+      menu.hidden = false;
+      menu.classList.add("is-open");
+      const menuWidth = menu.offsetWidth || 160;
+      const menuHeight = menu.offsetHeight || 40;
       let left = event.clientX;
       let top = event.clientY;
       if (left + menuWidth > window.innerWidth - 8) {
@@ -6948,8 +7075,43 @@ const mediaCoverageViewportHScroll = document.getElementById(
       if (top + menuHeight > window.innerHeight - 8) {
         top = Math.max(8, window.innerHeight - menuHeight - 8);
       }
-      rowContextMenu.style.left = `${left}px`;
-      rowContextMenu.style.top = `${top}px`;
+      menu.style.left = `${left}px`;
+      menu.style.top = `${top}px`;
+    }
+
+    function openRowContextMenu(event, rowIndex) {
+      event.preventDefault();
+      closePlatformMenu();
+      closeGameCardContextMenu();
+      contextRowIndex = rowIndex;
+
+      document
+        .querySelectorAll("tr.is-context-target")
+        .forEach((row) => row.classList.remove("is-context-target"));
+      event.currentTarget.classList.add("is-context-target");
+
+      placeFixedContextMenu(rowContextMenu, event);
+    }
+
+    function openGameCardContextMenu(event, gameTitle) {
+      if (!gameCardContextMenu || !gameCardContextArchive) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closePlatformMenu({ flush: false });
+      closeRowContextMenu();
+      closeGameSettingsMenu();
+
+      const key = String(gameTitle || "").trim() || "Untitled";
+      contextGameTitle = key;
+      const archived = Boolean(findGameByTitle(key)?.archived);
+      gameCardContextArchive.textContent = archived ? "Unarchive" : "Archive";
+
+      document
+        .querySelectorAll(".game-card.is-context-target")
+        .forEach((card) => card.classList.remove("is-context-target"));
+      event.currentTarget.classList.add("is-context-target");
+
+      placeFixedContextMenu(gameCardContextMenu, event);
     }
 
     async function deleteAnnouncementRow(rowIndex) {
@@ -6989,6 +7151,51 @@ const mediaCoverageViewportHScroll = document.getElementById(
           error instanceof Error ? error.message : "Could not delete row.";
         setSaveStatus("Save failed", "error");
         showError(message);
+      }
+    }
+
+    async function setGameArchived(gameTitle, archived) {
+      const key = (gameTitle || "").trim() || "Untitled";
+      const game = findGameByTitle(key);
+      if (!game?.id) {
+        showError("Save this game to the cloud before archiving.");
+        return;
+      }
+
+      closeGameSettingsMenu();
+      closePlatformMenu({ flush: false });
+      closeRowContextMenu();
+      closeGameCardContextMenu();
+
+      try {
+        const token = await getIdToken();
+        const data = await updateGameApi(token, game.id, {
+          archived: Boolean(archived),
+        });
+        noteD1FromResponse(data, "Update game");
+        if (Array.isArray(data?.games)) {
+          gamesCatalog = normalizeGamesCatalog(data.games, currentTable?.rows);
+        } else {
+          game.archived = Boolean(archived);
+        }
+
+        const viewingThisGame =
+          Boolean(activeGameTitle) &&
+          activeGameTitle.toLowerCase() === key.toLowerCase();
+        if (archived && viewingThisGame && !catalogShowArchived) {
+          closeGameDetail({ updateUrl: true });
+        } else if (currentTable) {
+          renderTable(currentTable, currentFileName);
+        } else {
+          renderGameCatalog();
+        }
+        showSuccess(
+          archived ? `Archived “${key}”.` : `Restored “${key}” to the catalog.`
+        );
+      } catch (error) {
+        showError(
+          error instanceof Error ? error.message : "Could not update archive."
+        );
       }
     }
 
@@ -7438,6 +7645,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       const query = gameSearchInput.value.trim().toLowerCase();
       const month = monthFilter.value;
       return gamesCatalog.filter((game) => {
+        if (Boolean(game.archived) !== catalogShowArchived) return false;
         if (query && !game.title.toLowerCase().includes(query)) return false;
         if (!month) return true;
         if (!currentTable?.rows?.length) return true;
@@ -7464,11 +7672,17 @@ const mediaCoverageViewportHScroll = document.getElementById(
       if (!games.length) {
         const empty = document.createElement("p");
         empty.className = "empty-filter";
-        empty.textContent = gameSearchInput.value.trim()
-          ? "No games match this search."
-          : monthFilter.value
-            ? "No games match this month filter."
-            : "No games yet. Use + to add a game.";
+        empty.textContent = catalogShowArchived
+          ? gameSearchInput.value.trim()
+            ? "No archived games match this search."
+            : monthFilter.value
+              ? "No archived games match this month filter."
+              : "No archived games."
+          : gameSearchInput.value.trim()
+            ? "No games match this search."
+            : monthFilter.value
+              ? "No games match this month filter."
+              : "No games yet. Use + to add a game.";
         gameCatalogEl.appendChild(empty);
         return;
       }
@@ -7503,35 +7717,51 @@ const mediaCoverageViewportHScroll = document.getElementById(
         const body = document.createElement("div");
         body.className = "game-card-body";
 
+        const heading = document.createElement("div");
+        heading.className = "game-card-heading";
+
         const title = document.createElement("h2");
         title.className = "game-card-title";
         title.textContent = game.title;
+        title.title = game.title;
 
-        const meta = document.createElement("p");
-        meta.className = "game-card-meta";
-        meta.textContent = `${count} announcement${count === 1 ? "" : "s"}`;
+        const countBadge = document.createElement("span");
+        countBadge.className = "game-card-count";
+        countBadge.textContent = String(count);
+        countBadge.title = `${count} announcement${count === 1 ? "" : "s"}`;
+        countBadge.setAttribute(
+          "aria-label",
+          `${count} announcement${count === 1 ? "" : "s"}`
+        );
+
+        heading.appendChild(title);
+        heading.appendChild(countBadge);
 
         const addAnnouncementBtn = document.createElement("button");
         addAnnouncementBtn.type = "button";
-        addAnnouncementBtn.className = "btn-icon game-card-open";
+        addAnnouncementBtn.className = "btn-icon game-card-action game-card-open";
         addAnnouncementBtn.setAttribute(
           "aria-label",
           `Add announcement for ${game.title}`
         );
         addAnnouncementBtn.title = "Add announcement";
         addAnnouncementBtn.innerHTML =
-          '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
+          '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
         addAnnouncementBtn.addEventListener("click", (event) => {
           event.stopPropagation();
           openAddRowDialog(game.title);
         });
 
-        body.appendChild(title);
-        body.appendChild(meta);
+        const archived = Boolean(game.archived);
+        body.appendChild(heading);
         body.appendChild(addAnnouncementBtn);
         card.appendChild(cover);
         card.appendChild(body);
+        if (archived) card.classList.add("is-archived");
         card.addEventListener("click", () => openGameDetail(game.title));
+        card.addEventListener("contextmenu", (event) => {
+          openGameCardContextMenu(event, game.title);
+        });
         grid.appendChild(card);
       });
 
@@ -7669,11 +7899,24 @@ const mediaCoverageViewportHScroll = document.getElementById(
         openCompressKeyArtDialog(gameTitle)
       );
 
+      const archiveBtn = document.createElement("button");
+      archiveBtn.type = "button";
+      archiveBtn.className = "btn-ghost";
+      const archived = Boolean(game.archived);
+      archiveBtn.textContent = archived ? "Unarchive" : "Archive";
+      archiveBtn.title = archived
+        ? "Show this title on the main catalog again"
+        : "Hide this title from the main catalog";
+      archiveBtn.addEventListener("click", () => {
+        void setGameArchived(gameTitle, !archived);
+      });
+
       actions.appendChild(replaceArt);
       actions.appendChild(artInput);
       actions.appendChild(compressArt);
       actions.appendChild(pressKitBtn);
       actions.appendChild(kitInput);
+      actions.appendChild(archiveBtn);
       copy.appendChild(actions);
 
       gameDetailHeader.appendChild(artWrap);
@@ -10356,6 +10599,12 @@ const mediaCoverageViewportHScroll = document.getElementById(
       closePlatformMenu();
       if (!rowContextMenu.contains(event.target)) closeRowContextMenu();
       if (
+        gameCardContextMenu &&
+        !gameCardContextMenu.contains(event.target)
+      ) {
+        closeGameCardContextMenu();
+      }
+      if (
         openGameSettingsMenu &&
         !event.target.closest?.(".game-settings-wrap")
       ) {
@@ -10367,6 +10616,7 @@ const mediaCoverageViewportHScroll = document.getElementById(
       () => {
         if (openPlatformMenu) closePlatformMenu();
         closeRowContextMenu();
+        closeGameCardContextMenu();
         closeGameSettingsMenu();
       },
       true
@@ -10374,11 +10624,13 @@ const mediaCoverageViewportHScroll = document.getElementById(
     window.addEventListener("resize", () => {
       if (openPlatformMenu) closePlatformMenu();
       closeRowContextMenu();
+      closeGameCardContextMenu();
       closeGameSettingsMenu();
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         closeRowContextMenu();
+        closeGameCardContextMenu();
         closeGameSettingsMenu();
       }
     });
@@ -10386,6 +10638,13 @@ const mediaCoverageViewportHScroll = document.getElementById(
       const index = contextRowIndex;
       closeRowContextMenu();
       deleteAnnouncementRow(index);
+    });
+    gameCardContextArchive?.addEventListener("click", () => {
+      const title = contextGameTitle;
+      const archived = Boolean(findGameByTitle(title)?.archived);
+      closeGameCardContextMenu();
+      if (!title) return;
+      void setGameArchived(title, !archived);
     });
 
     monthFilter.addEventListener("change", () => {
@@ -10410,6 +10669,12 @@ const mediaCoverageViewportHScroll = document.getElementById(
     shareBtn.addEventListener("click", () => openShareDialog());
     catalogViewToggle?.addEventListener("click", () => {
       setCatalogViewMode(catalogViewMode === "table" ? "games" : "table");
+    });
+    catalogSectionGames?.addEventListener("click", () => {
+      setCatalogShowArchived(false);
+    });
+    catalogSectionArchived?.addEventListener("click", () => {
+      setCatalogShowArchived(true);
     });
     shareDialogClose.addEventListener("click", () => closeShareDialog());
     bindDialogBackdropClose(shareDialog, () => closeShareDialog());
